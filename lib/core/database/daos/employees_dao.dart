@@ -1,0 +1,60 @@
+import 'package:drift/drift.dart';
+import '../database.dart';
+import '../tables.dart';
+
+part 'employees_dao.g.dart';
+
+@DriftAccessor(tables: [Employees, Shifts])
+class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixin {
+  EmployeesDao(super.db);
+
+  Stream<List<Employee>> watchAll() => select(employees).watch();
+
+  Stream<List<Employee>> watchActive() =>
+      (select(employees)..where((t) => t.isActive.equals(true))).watch();
+
+  Future<Employee?> getByPin(String pin) =>
+      (select(employees)..where((t) => t.pin.equals(pin) & t.isActive.equals(true)))
+          .getSingleOrNull();
+
+  Future<Employee?> getById(String id) =>
+      (select(employees)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<int> insertEmployee(EmployeesCompanion entry) => into(employees).insert(entry);
+
+  Future<bool> updateEmployee(EmployeesCompanion entry) async {
+    final rows = await (update(employees)..where((t) => t.id.equals(entry.id.value))).write(entry);
+    return rows > 0;
+  }
+
+  Future<int> deleteEmployee(String id) =>
+      (delete(employees)..where((t) => t.id.equals(id))).go();
+
+  Future<Shift?> getActiveShift(String employeeId) {
+    return (select(shifts)
+          ..where((t) => t.employeeId.equals(employeeId) & t.endedAt.isNull())
+          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+        .getSingleOrNull();
+  }
+
+  Stream<List<Shift>> watchShiftsForEmployee(String employeeId) {
+    return (select(shifts)
+          ..where((t) => t.employeeId.equals(employeeId))
+          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+        .watch();
+  }
+
+  Future<int> startShift(ShiftsCompanion entry) => into(shifts).insert(entry);
+
+  Future<bool> endShift(ShiftsCompanion entry) async {
+    final rows = await (update(shifts)..where((t) => t.id.equals(entry.id.value))).write(entry);
+    return rows > 0;
+  }
+
+  Future<void> incrementShiftSales(String shiftId, int amount) async {
+    final shift = await (select(shifts)..where((t) => t.id.equals(shiftId))).getSingleOrNull();
+    if (shift == null) return;
+    await (update(shifts)..where((t) => t.id.equals(shiftId)))
+        .write(ShiftsCompanion(totalSales: Value(shift.totalSales + amount)));
+  }
+}

@@ -1,0 +1,55 @@
+; Inno Setup script for Café POS (Windows desktop app).
+;
+; How to build the installer:
+;   1. flutter build windows --release        (run from the project root;
+;      the folder path must not contain '&' or other special characters)
+;   2. Open this file with Inno Setup Compiler and click Build,
+;      or run from the command line:
+;        ISCC.exe installer\cafe_pos_installer.iss
+;
+; The script expects the release build to already exist at:
+;   build\windows\x64\runner\Release
+; relative to this .iss file's parent folder (the project root).
+; Override with /DSourceDir="path\to\Release" if building from elsewhere.
+
+#ifndef SourceDir
+  #define SourceDir "..\build\windows\x64\runner\Release"
+#endif
+
+#define MyAppName "Cafe POS"
+#define MyAppVersion "1.0.0"
+#define MyAppPublisher "Cafe POS"
+#define MyAppExeName "cafe_pos.exe"
+
+[Setup]
+AppId={{B6C9D6B0-6E6B-4B2E-9B0F-CAFEB05001EE}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+OutputBaseFilename=CafePOS-Setup
+OutputDir=output
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\{#MyAppExeName}
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
