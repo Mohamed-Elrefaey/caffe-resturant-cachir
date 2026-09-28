@@ -6,4 +6,14 @@ part of 'employees_dao.dart';
 mixin _$EmployeesDaoMixin on DatabaseAccessor<AppDatabase> {
   $EmployeesTable get employees => attachedDatabase.employees;
   $ShiftsTable get shifts => attachedDatabase.shifts;
+  EmployeesDaoManager get managers => EmployeesDaoManager(this);
+}
+
+class EmployeesDaoManager {
+  final _$EmployeesDaoMixin _db;
+  EmployeesDaoManager(this._db);
+  $$EmployeesTableTableManager get employees =>
+      $$EmployeesTableTableManager(_db.attachedDatabase, _db.employees);
+  $$ShiftsTableTableManager get shifts =>
+      $$ShiftsTableTableManager(_db.attachedDatabase, _db.shifts);
 }

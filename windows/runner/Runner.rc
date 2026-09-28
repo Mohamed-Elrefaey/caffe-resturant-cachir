@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.cafepos" "\0"
-            VALUE "FileDescription", "cafe_pos" "\0"
+            VALUE "FileDescription", "caffe & resturant" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "cafe_pos" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.cafepos. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026. All rights reserved." "\0"
             VALUE "OriginalFilename", "cafe_pos.exe" "\0"
-            VALUE "ProductName", "cafe_pos" "\0"
+            VALUE "ProductName", "caffe & resturant" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

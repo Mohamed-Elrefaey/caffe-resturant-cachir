@@ -20,6 +20,25 @@ class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixi
   Future<Employee?> getById(String id) =>
       (select(employees)..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  Future<Employee?> firstAdminOrAny() async {
+    final admin = await (select(employees)
+          ..where((t) => t.isActive.equals(true) & t.role.equalsValue(EmployeeRole.admin))
+          ..limit(1))
+        .getSingleOrNull();
+    if (admin != null) return admin;
+    return (select(employees)..where((t) => t.isActive.equals(true))..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<Employee?> firstCashierOrAny() async {
+    final cashier = await (select(employees)
+          ..where((t) => t.isActive.equals(true) & t.role.equalsValue(EmployeeRole.cashier))
+          ..limit(1))
+        .getSingleOrNull();
+    if (cashier != null) return cashier;
+    return firstAdminOrAny();
+  }
+
   Future<int> insertEmployee(EmployeesCompanion entry) => into(employees).insert(entry);
 
   Future<bool> updateEmployee(EmployeesCompanion entry) async {

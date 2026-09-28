@@ -1,10 +1,9 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/dao_providers.dart';
@@ -14,7 +13,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/pin_confirm_dialog.dart';
+import '../../customers/presentation/customers_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
+import '../../orders/presentation/orders_screen.dart';
+import '../../orders/presentation/pos_screen.dart';
 import '../application/tables_providers.dart';
 
 const _uuid = Uuid();
@@ -31,13 +33,11 @@ class FloorPlanScreen extends ConsumerWidget {
     final confirmed = await showPinConfirmDialog(
       context,
       ref,
-      title: 'الدخول للوحة الإدارة',
+      title: 'تسجيل دخول الإدارة',
       allowedRoles: const [EmployeeRole.admin],
     );
     if (!confirmed || !context.mounted) return;
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(builder: (context) => const MenuManagementScreen()),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MenuManagementScreen()));
   }
 
   @override
@@ -52,19 +52,37 @@ class FloorPlanScreen extends ConsumerWidget {
             ? null
             : IconButton(
                 icon: const Icon(Icons.arrow_forward),
-                onPressed: () => context.go('/home'),
+                onPressed: () => Navigator.of(context).pop(),
               ),
         actions: isHome
             ? [
                 IconButton(
                   icon: const Icon(Icons.takeout_dining_outlined),
                   tooltip: 'تيك أواي',
-                  onPressed: () => context.go('/takeaway'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PosScreen(mode: PosMode.takeaway)),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delivery_dining_outlined),
+                  tooltip: 'دليفري',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PosScreen(mode: PosMode.delivery)),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.people_alt_outlined),
+                  tooltip: 'العملاء',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CustomersScreen()),
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.receipt_long_outlined),
                   tooltip: 'الطلبات',
-                  onPressed: () => context.go('/orders'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.admin_panel_settings_outlined),
@@ -225,6 +243,25 @@ class _TableCardState extends ConsumerState<_TableCard> {
               if (table.isOccupied) ...[
                 if (elapsed != null) Text(elapsed, style: Theme.of(context).textTheme.bodySmall),
                 if (order != null) Text(formatMoney(order.totalAmount), style: Theme.of(context).textTheme.titleSmall),
+                if (order != null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => PosScreen(orderId: order.id)),
+                          ),
+                          icon: const Icon(Icons.point_of_sale, size: 16),
+                          label: const Text('دفع / فاتورة', style: TextStyle(fontSize: 11)),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            minimumSize: const Size(0, 32),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
               ] else if (isReserved) ...[
                 Text('محجوزة', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.tableReserved)),
               ] else
@@ -237,7 +274,9 @@ class _TableCardState extends ConsumerState<_TableCard> {
   }
 
   void _onTap(BuildContext context, TablesTbData table, Order? order) {
-    context.go('/pos?tableId=${table.id}');
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PosScreen(tableId: table.id)),
+    );
   }
 
   void _showOptions(BuildContext context, TablesTbData table, Order? order, Reservation? reservation) {
@@ -345,10 +384,7 @@ class _TableCardState extends ConsumerState<_TableCard> {
     final freeTables = allTables.where((t) => t.id != table.id && !t.isOccupied).toList();
 
     if (!context.mounted) return;
-    if (freeTables.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد طاولات متاحة للنقل')));
-      return;
-    }
+    if (freeTables.isEmpty) return;
 
     final target = await showDialog<TablesTbData>(
       context: context,
@@ -370,6 +406,12 @@ class _TableCardState extends ConsumerState<_TableCard> {
     await ordersDao.transferOrder(order.id, target.id);
     await tablesDao.setOccupied(table.id, false);
     await tablesDao.setOccupied(target.id, true);
+    await ordersDao.logAudit(
+      employeeId: ref.read(authProvider).employee?.id,
+      orderId: order.id,
+      action: 'table_transfer',
+      details: '${table.name} → ${target.name}',
+    );
   }
 
   Future<void> _mergeTablesDialog(BuildContext context, TablesTbData table) async {
@@ -377,10 +419,7 @@ class _TableCardState extends ConsumerState<_TableCard> {
     final occupiedTables = allTables.where((t) => t.id != table.id && t.isOccupied).toList();
 
     if (!context.mounted) return;
-    if (occupiedTables.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد طاولات أخرى مشغولة للدمج')));
-      return;
-    }
+    if (occupiedTables.isEmpty) return;
 
     final target = await showDialog<TablesTbData>(
       context: context,
@@ -401,5 +440,12 @@ class _TableCardState extends ConsumerState<_TableCard> {
     final tablesDao = ref.read(sectionsTablesDaoProvider);
     await ordersDao.mergeTables(table.id, target.id);
     await tablesDao.setOccupied(target.id, false);
+    await ordersDao.logAudit(
+      employeeId: ref.read(authProvider).employee?.id,
+      orderId: (await ordersDao.getOpenOrderForTable(table.id))?.id,
+      action: 'table_merge',
+      details: '${target.name} → ${table.name}',
+    );
   }
 }
+

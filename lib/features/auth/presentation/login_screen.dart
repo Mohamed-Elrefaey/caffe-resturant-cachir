@@ -47,10 +47,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     if (!ok) {
-      final error = ref.read(authProvider).error ?? 'الرقم السري خاطئ';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: AppColors.danger),
-      );
       ref.read(authProvider.notifier).clearError();
       return;
     }

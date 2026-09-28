@@ -5,11 +5,15 @@ import 'package:gap/gap.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/money.dart';
 import '../../menu/application/menu_providers.dart';
+import '../../printing/print_models.dart';
 
 class SelectedModifier {
   final String name;
   final int extraPrice;
-  SelectedModifier(this.name, this.extraPrice);
+
+  /// ModifierKindName.choice (single-select group, e.g. size) or .extra.
+  final String kind;
+  SelectedModifier(this.name, this.extraPrice, this.kind);
 }
 
 class ModifierSelectionResult {
@@ -150,7 +154,15 @@ class _ModifierDialogState extends ConsumerState<_ModifierDialog> {
                     if (ids.isEmpty) continue;
                     final modifiers = await ref.read(modifiersForGroupProvider(group.id).future);
                     for (final m in modifiers) {
-                      if (ids.contains(m.id)) chosen.add(SelectedModifier(m.name, m.extraPrice));
+                      if (ids.contains(m.id)) {
+                        chosen.add(SelectedModifier(
+                          m.name,
+                          m.extraPrice,
+                          group.maxSelections == 1
+                              ? ModifierKindName.choice
+                              : ModifierKindName.extra,
+                        ));
+                      }
                     }
                   }
                   if (!context.mounted) return;

@@ -7,6 +7,7 @@ import '../../../core/database/dao_providers.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
+import '../../auth/application/auth_provider.dart';
 import '../../menu/application/menu_providers.dart';
 import 'modifier_groups_dialog.dart';
 
@@ -94,12 +95,7 @@ class ProductsTab extends ConsumerWidget {
 
   Future<void> _editDialog(BuildContext context, WidgetRef ref, {Product? product}) async {
     final categories = await ref.read(activeCategoriesProvider.future);
-    if (categories.isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف فئة أولًا')));
-      }
-      return;
-    }
+    if (categories.isEmpty) return;
     if (!context.mounted) return;
 
     final nameController = TextEditingController(text: product?.name ?? '');
@@ -203,6 +199,13 @@ class ProductsTab extends ConsumerWidget {
         preparationTime: Value(prep),
         isActive: Value(isActive),
       ));
+      if (price != product.price) {
+        await ref.read(ordersDaoProvider).logAudit(
+              employeeId: ref.read(authProvider).employee?.id,
+              action: 'price_change',
+              details: '${product.name}: ${formatMoney(product.price)} → ${formatMoney(price)}',
+            );
+      }
     }
   }
 
@@ -271,5 +274,10 @@ class ProductsTab extends ConsumerWidget {
     final delta = ((double.tryParse(deltaController.text.trim()) ?? 0) * 100).round();
     if (delta == 0) return;
     await ref.read(productsDaoProvider).bulkUpdatePriceByCategory(selectedCategory.id, delta);
+    await ref.read(ordersDaoProvider).logAudit(
+          employeeId: ref.read(authProvider).employee?.id,
+          action: 'price_change',
+          details: '${selectedCategory.name}: ${delta > 0 ? '+' : ''}${formatMoney(delta)}',
+        );
   }
 }

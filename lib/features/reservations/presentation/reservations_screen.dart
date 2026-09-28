@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:uuid/uuid.dart';
 
@@ -11,6 +10,7 @@ import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../orders/application/orders_list_providers.dart';
+import '../../orders/presentation/pos_screen.dart';
 import '../application/reservations_providers.dart';
 
 const _uuid = Uuid();
@@ -47,7 +47,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
         title: const Text('الحجوزات'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_forward),
-          onPressed: () => context.go('/home'),
+          onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
@@ -128,10 +128,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
   Future<void> _addReservationDialog(BuildContext context, WidgetRef ref) async {
     final tables = await ref.read(sectionsTablesDaoProvider).allTables();
     if (!context.mounted) return;
-    if (tables.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد طاولات معرّفة')));
-      return;
-    }
+    if (tables.isEmpty) return;
 
     final nameController = TextEditingController();
     final phoneController = TextEditingController();
@@ -277,7 +274,11 @@ class _ReservationCard extends ConsumerWidget {
                           status: const Value(ReservationStatus.seated),
                         ),
                       );
-                  if (context.mounted) context.go('/pos?tableId=${reservation.tableId}');
+                  if (context.mounted) {
+                    Navigator.of(context).push(
+  MaterialPageRoute(builder: (_) => PosScreen(tableId: reservation.tableId)),
+);
+                  }
                 },
               ),
               ListTile(
@@ -300,3 +301,4 @@ class _ReservationCard extends ConsumerWidget {
     );
   }
 }
+

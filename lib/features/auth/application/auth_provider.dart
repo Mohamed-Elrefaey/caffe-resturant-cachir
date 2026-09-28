@@ -9,12 +9,31 @@ import 'auth_state.dart';
 
 const _uuid = Uuid();
 
-class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._ref) : super(const AuthState());
+class AuthNotifier extends Notifier<AuthState> {
+  @override
+  AuthState build() {
+    _autoLogin();
+    return const AuthState();
+  }
 
-  final Ref _ref;
+  EmployeesDao get _dao => ref.read(employeesDaoProvider);
 
-  EmployeesDao get _dao => _ref.read(employeesDaoProvider);
+  Future<void> _autoLogin() async {
+    final employee = await _dao.firstCashierOrAny();
+    if (employee == null) return;
+    var shift = await _dao.getActiveShift(employee.id);
+    if (shift == null) {
+      final id = _uuid.v4();
+      await _dao.startShift(ShiftsCompanion.insert(
+        id: id,
+        employeeId: employee.id,
+        startedAt: DateTime.now().toUtc(),
+        openingCash: const Value(0),
+      ));
+      shift = await _dao.getActiveShift(employee.id);
+    }
+    state = AuthState(employee: employee, shift: shift);
+  }
 
   Future<bool> loginWithPin(String pin) async {
     final employee = await _dao.getByPin(pin);
@@ -62,9 +81,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void logout() {
     state = const AuthState();
+    _autoLogin();
   }
 }
 
-final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref);
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(() {
+  return AuthNotifier();
 });

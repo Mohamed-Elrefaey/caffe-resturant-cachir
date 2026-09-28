@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'daos/categories_dao.dart';
+import 'daos/customers_dao.dart';
 import 'daos/employees_dao.dart';
 import 'daos/expenses_dao.dart';
 import 'daos/orders_dao.dart';
+import 'daos/print_jobs_dao.dart';
+import 'daos/printers_dao.dart';
 import 'daos/products_dao.dart';
 import 'daos/reservations_dao.dart';
 import 'daos/sections_tables_dao.dart';
@@ -35,4 +38,16 @@ final reservationsDaoProvider = Provider<ReservationsDao>((ref) {
 
 final expensesDaoProvider = Provider<ExpensesDao>((ref) {
   return ref.watch(appDatabaseProvider).expensesDao;
+});
+
+final printersDaoProvider = Provider<PrintersDao>((ref) {
+  return ref.watch(appDatabaseProvider).printersDao;
+});
+
+final printJobsDaoProvider = Provider<PrintJobsDao>((ref) {
+  return ref.watch(appDatabaseProvider).printJobsDao;
+});
+
+final customersDaoProvider = Provider<CustomersDao>((ref) {
+  return ref.watch(appDatabaseProvider).customersDao;
 });

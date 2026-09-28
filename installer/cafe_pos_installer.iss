@@ -16,9 +16,9 @@
   #define SourceDir "..\build\windows\x64\runner\Release"
 #endif
 
-#define MyAppName "Cafe POS"
+#define MyAppName "caffe & resturant"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Cafe POS"
+#define MyAppPublisher "caffe & resturant"
 #define MyAppExeName "cafe_pos.exe"
 
 [Setup]
@@ -29,13 +29,14 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-OutputBaseFilename=CafePOS-Setup
+OutputBaseFilename=CaffeResturant-Setup
 OutputDir=output
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+SetupIconFile=..\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]

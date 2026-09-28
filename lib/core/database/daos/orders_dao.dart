@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../database.dart';
 import '../tables.dart';
 
@@ -16,7 +17,24 @@ class OrderItemWithModifiers {
   OrderItemWithModifiers(this.item, this.modifiers);
 }
 
-@DriftAccessor(tables: [Orders, OrderItems, OrderItemModifiers, TablesTb])
+const _uuid = Uuid();
+
+class KitchenBatch {
+  final String id;
+  final int batchNumber;
+  final List<({OrderItem item, int quantity})> items;
+  KitchenBatch(this.id, this.batchNumber, this.items);
+}
+
+@DriftAccessor(tables: [
+  Orders,
+  OrderItems,
+  OrderItemModifiers,
+  TablesTb,
+  OrderBatches,
+  OrderBatchItems,
+  AuditLogs,
+])
 class OrdersDao extends DatabaseAccessor<AppDatabase> with _$OrdersDaoMixin {
   OrdersDao(super.db);
 
@@ -153,31 +171,126 @@ class OrdersDao extends DatabaseAccessor<AppDatabase> with _$OrdersDaoMixin {
     await (delete(orderItemModifiers)..where((t) => t.orderItemId.equals(orderItemId))).go();
   }
 
-  Future<void> markItemsSentToKitchen(List<String> itemIds) async {
-    await batch((b) {
-      for (final id in itemIds) {
-        b.update(
-          orderItems,
-          const OrderItemsCompanion(
-            sentToKitchen: Value(true),
-            status: Value(OrderItemStatus.inKitchen),
+  /// Sets an item's ordered quantity. Going below the already-sent quantity is
+  /// only allowed with [allowBelowSent] (manager permission) and lowers
+  /// sentQuantity too, so a later re-add is sent as new instead of being lost.
+  /// Quantity 0 removes the item. Every change is audit-logged.
+  Future<void> changeItemQuantity({
+    required String itemId,
+    required int newQuantity,
+    required String? employeeId,
+    bool allowBelowSent = false,
+  }) =>
+      transaction(() async {
+        final item =
+            await (select(orderItems)..where((t) => t.id.equals(itemId))).getSingleOrNull();
+        if (item == null) return;
+        final qty = newQuantity < 0 ? 0 : newQuantity;
+        final cancelsSent = qty < item.sentQuantity;
+        if (cancelsSent && !allowBelowSent) {
+          throw StateError('cannot reduce below sent quantity without permission');
+        }
+        if (qty == 0) {
+          await deleteModifiersForItem(itemId);
+          await deleteOrderItem(itemId);
+        } else {
+          await (update(orderItems)..where((t) => t.id.equals(itemId))).write(OrderItemsCompanion(
+            quantity: Value(qty),
+            sentQuantity: cancelsSent ? Value(qty) : const Value.absent(),
+          ));
+        }
+        await logAudit(
+          employeeId: employeeId,
+          orderId: item.orderId,
+          action: cancelsSent ? 'cancel_sent_item' : 'modify_item',
+          details: '${item.name}: ${item.quantity} → $qty'
+              '${item.sentQuantity > 0 ? ' (sent ${item.sentQuantity})' : ''}',
+        );
+      });
+
+  /// Atomically snapshots every unsent quantity into a new batch and marks it
+  /// sent. Returns null when nothing is pending, so repeated clicks are no-ops.
+  Future<KitchenBatch?> createKitchenBatch({
+    required String orderId,
+    required String employeeId,
+    String source = 'pos',
+  }) {
+    return transaction(() async {
+      final items = await (select(orderItems)
+            ..where((t) => t.orderId.equals(orderId)))
+          .get();
+      final pending = [
+        for (final i in items)
+          if (i.quantity > i.sentQuantity) (item: i, quantity: i.quantity - i.sentQuantity),
+      ];
+      if (pending.isEmpty) return null;
+
+      final maxRow = await (selectOnly(orderBatches)
+            ..addColumns([orderBatches.batchNumber.max()])
+            ..where(orderBatches.orderId.equals(orderId)))
+          .getSingleOrNull();
+      final batchNumber = (maxRow?.read(orderBatches.batchNumber.max()) ?? 0) + 1;
+      final batchId = '$orderId-b$batchNumber';
+
+      await into(orderBatches).insert(OrderBatchesCompanion.insert(
+        id: batchId,
+        orderId: orderId,
+        batchNumber: batchNumber,
+        createdAt: DateTime.now().toUtc(),
+        createdBy: employeeId,
+        source: Value(source),
+      ));
+      for (final p in pending) {
+        await into(orderBatchItems).insert(OrderBatchItemsCompanion.insert(
+          id: '$batchId-${p.item.id}',
+          batchId: batchId,
+          orderItemId: p.item.id,
+          quantity: p.quantity,
+        ));
+        await (update(orderItems)..where((t) => t.id.equals(p.item.id))).write(
+          OrderItemsCompanion(
+            sentQuantity: Value(p.item.quantity),
+            sentToKitchen: const Value(true),
+            status: const Value(OrderItemStatus.inKitchen),
           ),
-          where: (t) => t.id.equals(id),
         );
       }
+      await logAudit(
+        employeeId: employeeId,
+        orderId: orderId,
+        action: batchNumber == 1 ? 'send_to_kitchen' : 'send_additional',
+        details: 'batch $batchNumber: ${pending.map((p) => '${p.quantity}x ${p.item.name}').join(', ')}',
+      );
+      return KitchenBatch(batchId, batchNumber, pending);
     });
   }
 
-  Stream<List<OrderItem>> watchKitchenItems() {
-    return (select(orderItems)
-          ..where((t) =>
-              t.status.equalsValue(OrderItemStatus.inKitchen) |
-              t.status.equalsValue(OrderItemStatus.pending) & t.sentToKitchen.equals(true)))
-        .watch();
+  Future<List<OrderBatche>> batchesForOrder(String orderId) =>
+      (select(orderBatches)
+            ..where((t) => t.orderId.equals(orderId))
+            ..orderBy([(t) => OrderingTerm.asc(t.batchNumber)]))
+          .get();
+
+  Future<void> logAudit({
+    String? employeeId,
+    String? orderId,
+    required String action,
+    String details = '',
+  }) async {
+    final now = DateTime.now().toUtc();
+    await into(auditLogs).insert(AuditLogsCompanion.insert(
+      id: _uuid.v4(),
+      employeeId: Value(employeeId),
+      orderId: Value(orderId),
+      createdAt: now,
+      action: action,
+      details: Value(details),
+    ));
   }
 
-  Future<void> setItemStatus(String itemId, OrderItemStatus status) {
-    return (update(orderItems)..where((t) => t.id.equals(itemId)))
-        .write(OrderItemsCompanion(status: Value(status)));
-  }
+  Stream<List<AuditLog>> watchAuditLogs({int limit = 500}) =>
+      (select(auditLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+            ..limit(limit))
+          .watch();
 }

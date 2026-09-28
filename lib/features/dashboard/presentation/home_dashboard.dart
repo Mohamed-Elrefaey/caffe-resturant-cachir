@@ -3,13 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/tables.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/presentation/pin_confirm_dialog.dart';
+import '../../customers/presentation/customers_screen.dart';
+import '../../employees/presentation/employees_screen.dart';
+import '../../expenses/presentation/expenses_screen.dart';
+import '../../menu_management/presentation/menu_management_screen.dart';
+import '../../orders/presentation/orders_screen.dart';
+import '../../orders/presentation/pos_screen.dart';
+import '../../reports/presentation/reports_screen.dart';
+import '../../reservations/presentation/reservations_screen.dart';
+import '../../settings/presentation/settings_screen.dart';
+import '../../tables/presentation/floor_plan_screen.dart';
 import '../application/dashboard_providers.dart';
 
 class HomeDashboardScreen extends ConsumerWidget {
@@ -30,11 +40,31 @@ class HomeDashboardScreen extends ConsumerWidget {
     }
   }
 
+  void _push(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  Future<void> _openAdmin(BuildContext context, WidgetRef ref, EmployeeRole role) async {
+    if (role == EmployeeRole.admin || role == EmployeeRole.manager) {
+      _push(context, const SettingsScreen());
+      return;
+    }
+    final confirmed = await showPinConfirmDialog(
+      context,
+      ref,
+      title: 'تسجيل دخول الإدارة',
+      allowedRoles: const [EmployeeRole.admin, EmployeeRole.manager],
+    );
+    if (confirmed && context.mounted) _push(context, const SettingsScreen());
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     final employee = auth.employee;
     final shift = auth.shift;
+    final isAdminOrManager = employee != null &&
+        (employee.role == EmployeeRole.admin || employee.role == EmployeeRole.manager);
 
     return Scaffold(
       appBar: AppBar(
@@ -45,42 +75,40 @@ class HomeDashboardScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.receipt_long_outlined),
             tooltip: 'إدارة الطلبات',
-            onPressed: () => context.go('/orders'),
+            onPressed: () => _push(context, const OrdersScreen()),
+          ),
+          IconButton(
+            icon: const Icon(Icons.people_alt_outlined),
+            tooltip: 'العملاء',
+            onPressed: () => _push(context, const CustomersScreen()),
           ),
           IconButton(
             icon: const Icon(Icons.event_available_outlined),
             tooltip: 'الحجوزات',
-            onPressed: () => context.go('/reservations'),
+            onPressed: () => _push(context, const ReservationsScreen()),
           ),
-          IconButton(
-            icon: const Icon(Icons.soup_kitchen_outlined),
-            tooltip: 'شاشة المطبخ',
-            onPressed: () => context.go('/kitchen'),
-          ),
-          if (employee != null &&
-              (employee.role == EmployeeRole.admin || employee.role == EmployeeRole.manager))
+          if (isAdminOrManager)
             IconButton(
               icon: const Icon(Icons.request_quote_outlined),
               tooltip: 'المصروفات',
-              onPressed: () => context.go('/expenses'),
+              onPressed: () => _push(context, const ExpensesScreen()),
             ),
+          IconButton(
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+            tooltip: 'لوحة الإدارة',
+            onPressed: () => _openAdmin(context, ref, employee?.role ?? EmployeeRole.cashier),
+          ),
           if (employee != null && employee.role == EmployeeRole.admin)
             IconButton(
               icon: const Icon(Icons.restaurant_menu_outlined),
               tooltip: 'إدارة القائمة',
-              onPressed: () => context.go('/menu-management'),
+              onPressed: () => _push(context, const MenuManagementScreen()),
             ),
           if (employee != null && employee.role == EmployeeRole.admin)
             IconButton(
               icon: const Icon(Icons.badge_outlined),
               tooltip: 'إدارة الموظفين',
-              onPressed: () => context.go('/employees'),
-            ),
-          if (employee != null && employee.role == EmployeeRole.admin)
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'الإعدادات',
-              onPressed: () => context.go('/settings'),
+              onPressed: () => _push(context, const EmployeesScreen()),
             ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -107,7 +135,7 @@ class HomeDashboardScreen extends ConsumerWidget {
             const Gap(24),
             Text('إجراءات سريعة', style: Theme.of(context).textTheme.titleMedium),
             const Gap(12),
-            const _QuickActionsGrid(),
+            _QuickActionsGrid(onPush: _push),
           ],
         ),
       ),
@@ -315,16 +343,24 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _QuickActionsGrid extends StatelessWidget {
-  const _QuickActionsGrid();
+class _QuickActionsGrid extends ConsumerWidget {
+  const _QuickActionsGrid({required this.onPush});
+
+  final void Function(BuildContext, Widget) onPush;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(authProvider).employee?.role;
+    final isAdminOrManager =
+        role == EmployeeRole.admin || role == EmployeeRole.manager;
+
     final actions = [
-      (Icons.add_circle_outline, 'طلب جديد', '/pos'),
-      (Icons.table_restaurant_outlined, 'الطاولات', '/tables'),
-      (Icons.takeout_dining_outlined, 'تيك أواي', '/takeaway'),
-      (Icons.bar_chart_outlined, 'التقارير', '/reports'),
+      (Icons.table_restaurant_outlined, 'الطاولات', const FloorPlanScreen()),
+      (Icons.takeout_dining_outlined, 'تيك أواي', const PosScreen(mode: PosMode.takeaway)),
+      (Icons.delivery_dining_outlined, 'دليفري', const PosScreen(mode: PosMode.delivery)),
+      (Icons.bar_chart_outlined, 'التقارير', const ReportsScreen()),
+      if (isAdminOrManager)
+        (Icons.admin_panel_settings_outlined, 'لوحة الإدارة', const SettingsScreen()),
     ];
 
     return GridView.count(
@@ -335,11 +371,11 @@ class _QuickActionsGrid extends StatelessWidget {
       crossAxisSpacing: 12,
       childAspectRatio: 1.2,
       children: [
-        for (final (icon, label, route) in actions)
+        for (final (icon, label, screen) in actions)
           Card(
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => context.go(route),
+              onTap: () => onPush(context, screen),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

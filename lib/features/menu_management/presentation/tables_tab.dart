@@ -36,10 +36,7 @@ class TablesTab extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final sections = sectionsAsync.value ?? [];
-          if (sections.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف قسمًا أولًا')));
-            return;
-          }
+          if (sections.isEmpty) return;
           await _editDialog(context, ref, sections: sections);
         },
         icon: const Icon(Icons.add),

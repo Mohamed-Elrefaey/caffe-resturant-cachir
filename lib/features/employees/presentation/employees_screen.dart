@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/dao_providers.dart';
@@ -39,7 +38,7 @@ class EmployeesScreen extends ConsumerWidget {
         title: const Text('إدارة الموظفين'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_forward),
-          onPressed: () => context.go('/home'),
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: employeesAsync.when(
@@ -146,11 +145,6 @@ class EmployeesScreen extends ConsumerWidget {
     final name = nameController.text.trim();
     final pin = pinController.text.trim();
     if (name.isEmpty || pin.length != 4 || int.tryParse(pin) == null) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تأكد من الاسم ورقم سري مكوّن من 4 أرقام'), backgroundColor: AppColors.danger),
-        );
-      }
       return;
     }
 

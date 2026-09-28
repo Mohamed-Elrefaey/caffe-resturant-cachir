@@ -18,32 +18,32 @@ Future<BackupResult> backupDatabaseToFile() async {
   }
 
   final timestamp = DateTime.now().millisecondsSinceEpoch;
-  final savePath = await FilePicker.platform.saveFile(
+  final saveUri = await FilePicker.saveFile(
     dialogTitle: 'اختر مكان حفظ النسخة الاحتياطية',
     fileName: 'cafe_pos_backup_$timestamp.sqlite',
+    bytes: await dbFile.readAsBytes(),
   );
 
-  if (savePath == null) return const BackupResult(false, 'تم إلغاء العملية');
+  if (saveUri == null) return const BackupResult(false, 'تم إلغاء العملية');
 
-  await dbFile.copy(savePath);
-  return BackupResult(true, 'تم حفظ النسخة الاحتياطية في: $savePath');
+  return BackupResult(true, 'تم حفظ النسخة الاحتياطية في: ${saveUri.toFilePath()}');
 }
 
 /// Restores the database from a user-picked backup file. Closes [db] first
 /// since the sqlite file is locked while a connection is open; the caller
 /// must prompt the user to restart the app afterwards to reopen it.
 Future<BackupResult> restoreDatabaseFromFile(AppDatabase db) async {
-  final picked = await FilePicker.platform.pickFiles(
+  final picked = await FilePicker.pickFiles(
     dialogTitle: 'اختر ملف النسخة الاحتياطية',
     type: FileType.custom,
     allowedExtensions: ['sqlite', 'db'],
   );
 
-  if (picked == null || picked.files.single.path == null) {
+  if (picked.isEmpty || picked.single.path == null) {
     return const BackupResult(false, 'تم إلغاء العملية');
   }
 
-  final sourcePath = picked.files.single.path!;
+  final sourcePath = picked.single.path!;
   final dbFile = await databaseFile();
 
   await db.close();

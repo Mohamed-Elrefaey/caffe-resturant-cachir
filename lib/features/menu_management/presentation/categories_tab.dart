@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/dao_providers.dart';
 import '../../../core/database/database.dart';
+import '../../../core/database/tables.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../menu/application/menu_providers.dart';
 
@@ -43,7 +44,8 @@ class CategoriesTab extends ConsumerWidget {
                     child: Text(c.icon),
                   ),
                   title: Text(c.name),
-                  subtitle: Text('الترتيب: ${c.displayOrder}'),
+                  subtitle: Text(
+                      '${_deptName(c.department)}  ·  ترتيب: ${c.displayOrder}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -73,11 +75,17 @@ class CategoriesTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref, {Category? category}) async {
-    final nameController = TextEditingController(text: category?.name ?? '');
-    final iconController = TextEditingController(text: category?.icon ?? '🍽️');
-    final orderController = TextEditingController(text: (category?.displayOrder ?? 0).toString());
+  Future<void> _editDialog(BuildContext context, WidgetRef ref,
+      {Category? category}) async {
+    final nameController =
+        TextEditingController(text: category?.name ?? '');
+    final iconController =
+        TextEditingController(text: category?.icon ?? '🍽️');
+    final orderController = TextEditingController(
+        text: (category?.displayOrder ?? 0).toString());
     int color = category?.color ?? _colorSwatches.first;
+    CategoryDepartment dept =
+        category?.department ?? CategoryDepartment.general;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -89,12 +97,52 @@ class CategoriesTab extends ConsumerWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: nameController, decoration: const InputDecoration(labelText: 'اسم الفئة'), autofocus: true),
-                  TextField(controller: iconController, decoration: const InputDecoration(labelText: 'رمز تعبيري (إيموجي)')),
+                  TextField(
+                    controller: nameController,
+                    decoration:
+                        const InputDecoration(labelText: 'اسم الفئة'),
+                    autofocus: true,
+                  ),
+                  TextField(
+                    controller: iconController,
+                    decoration: const InputDecoration(
+                        labelText: 'رمز تعبيري (إيموجي)'),
+                  ),
                   TextField(
                     controller: orderController,
-                    decoration: const InputDecoration(labelText: 'ترتيب العرض'),
+                    decoration: const InputDecoration(
+                        labelText: 'ترتيب العرض'),
                     keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 12),
+                  // Department selector
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text('القسم (للتوجيه للطباعة)',
+                        style: Theme.of(context).textTheme.labelMedium),
+                  ),
+                  const SizedBox(height: 6),
+                  SegmentedButton<CategoryDepartment>(
+                    segments: const [
+                      ButtonSegment(
+                        value: CategoryDepartment.kitchen,
+                        label: Text('مطبخ'),
+                        icon: Icon(Icons.restaurant),
+                      ),
+                      ButtonSegment(
+                        value: CategoryDepartment.bar,
+                        label: Text('بار'),
+                        icon: Icon(Icons.local_bar),
+                      ),
+                      ButtonSegment(
+                        value: CategoryDepartment.general,
+                        label: Text('عام'),
+                        icon: Icon(Icons.category),
+                      ),
+                    ],
+                    selected: {dept},
+                    onSelectionChanged: (s) =>
+                        setState(() => dept = s.first),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -106,7 +154,10 @@ class CategoriesTab extends ConsumerWidget {
                           child: CircleAvatar(
                             backgroundColor: Color(c),
                             radius: 16,
-                            child: color == c ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+                            child: color == c
+                                ? const Icon(Icons.check,
+                                    color: Colors.white, size: 16)
+                                : null,
                           ),
                         ),
                     ],
@@ -114,8 +165,12 @@ class CategoriesTab extends ConsumerWidget {
                 ],
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-                ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('حفظ')),
+                TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('إلغاء')),
+                ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('حفظ')),
               ],
             );
           },
@@ -126,25 +181,36 @@ class CategoriesTab extends ConsumerWidget {
     if (confirmed != true || nameController.text.trim().isEmpty) return;
     final dao = ref.read(categoriesDaoProvider);
     final order = int.tryParse(orderController.text.trim()) ?? 0;
+    final iconVal = iconController.text.trim().isEmpty
+        ? '🍽️'
+        : iconController.text.trim();
 
     if (category == null) {
       await dao.insertCategory(CategoriesCompanion.insert(
         id: _uuid.v4(),
         name: nameController.text.trim(),
-        icon: Value(iconController.text.trim().isEmpty ? '🍽️' : iconController.text.trim()),
+        icon: Value(iconVal),
         color: Value(color),
         displayOrder: Value(order),
+        department: Value(dept),
       ));
     } else {
       await dao.updateCategory(CategoriesCompanion(
         id: Value(category.id),
         name: Value(nameController.text.trim()),
-        icon: Value(iconController.text.trim().isEmpty ? '🍽️' : iconController.text.trim()),
+        icon: Value(iconVal),
         color: Value(color),
         displayOrder: Value(order),
+        department: Value(dept),
       ));
     }
   }
+
+  String _deptName(CategoryDepartment d) => switch (d) {
+        CategoryDepartment.kitchen => '🍳 مطبخ',
+        CategoryDepartment.bar => '🍹 بار',
+        CategoryDepartment.general => '📦 عام',
+      };
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, String id) async {
     final confirmed = await showDialog<bool>(

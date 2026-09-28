@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/dao_providers.dart';
@@ -33,7 +32,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         title: const Text('المصروفات'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_forward),
-          onPressed: () => context.go('/home'),
+          onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
@@ -166,12 +165,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
     if (confirmed != true) return;
     final amount = ((double.tryParse(amountController.text.trim()) ?? 0) * 100).round();
-    if (amount <= 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل مبلغًا صحيحًا')));
-      }
-      return;
-    }
+    if (amount <= 0) return;
 
     final employee = ref.read(authProvider).employee;
     await ref.read(expensesDaoProvider).insertExpense(ExpensesCompanion.insert(

@@ -1,8 +1,7 @@
-import 'package:drift/drift.dart' hide Column;
+﻿import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
@@ -13,6 +12,7 @@ import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/pin_confirm_dialog.dart';
 import '../application/orders_list_providers.dart';
+import 'pos_screen.dart';
 
 const _tabs = [
   OrderStatus.open,
@@ -71,7 +71,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           title: const Text('إدارة الطلبات'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_forward),
-            onPressed: () => context.go('/home'),
+            onPressed: () => Navigator.of(context).pop(),
           ),
           bottom: TabBar(
             isScrollable: true,
@@ -150,7 +150,9 @@ class _OrderCard extends ConsumerWidget {
 
     final label = order.type == OrderType.dineIn
         ? (tableAsync?.value ?? '...')
-        : 'تيك أواي${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}';
+        : (order.type == OrderType.delivery
+            ? 'دليفري${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}'
+            : 'تيك أواي${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}');
 
     final elapsed = DateTime.now().difference(order.createdAt.toLocal());
 
@@ -253,7 +255,9 @@ class _OrderDetailsDialog extends ConsumerWidget {
           OutlinedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              context.go('/pos?orderId=${order.id}');
+              Navigator.of(context).push(
+  MaterialPageRoute(builder: (_) => PosScreen(orderId: order.id)),
+);
             },
             child: const Text('فتح في نقطة البيع'),
           ),
@@ -270,6 +274,12 @@ class _OrderDetailsDialog extends ConsumerWidget {
               if (order.tableId != null) {
                 await ref.read(sectionsTablesDaoProvider).setOccupied(order.tableId!, false);
               }
+              await ordersDao.logAudit(
+                employeeId: ref.read(authProvider).employee?.id,
+                orderId: order.id,
+                action: 'cancel_order',
+                details: '#${order.orderNumber}',
+              );
               if (context.mounted) Navigator.of(context).pop();
             },
             child: const Text('إلغاء الطلب'),
@@ -291,3 +301,4 @@ class _OrderDetailsDialog extends ConsumerWidget {
     );
   }
 }
+

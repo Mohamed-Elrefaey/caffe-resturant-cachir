@@ -1,85 +1,101 @@
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import '../../../core/database/daos/printers_dao.dart';
+import '../../../core/database/database.dart';
+import '../../../core/database/tables.dart';
+import '../../printing/print_models.dart';
 
 class KitchenTicketItem {
+  final String orderItemId;
   final String name;
   final int quantity;
-  final List<String> modifiers;
+  final List<PrintModifier> modifiers;
   final String notes;
+  final String? categoryId;
+  final CategoryDepartment department;
 
   KitchenTicketItem({
+    required this.orderItemId,
     required this.name,
     required this.quantity,
     this.modifiers = const [],
     this.notes = '',
+    this.categoryId,
+    this.department = CategoryDepartment.general,
   });
+
+  Map<String, dynamic> toJson() => {
+        'orderItemId': orderItemId,
+        'name': name,
+        'qty': quantity,
+        'mods': [for (final m in modifiers) m.toJson()],
+        'notes': notes,
+      };
 }
 
-pw.Font? _arabicFont;
-
-Future<pw.Font> _loadArabicFont() async {
-  return _arabicFont ??= pw.Font.ttf(
-    await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
-  );
+/// ticketType values stored on PrintJobs.
+abstract final class TicketType {
+  static const kitchen = 'kitchen';
+  static const bar = 'bar';
+  static const category = 'category';
+  static const receipt = 'receipt';
+  static const deliveryReceipt = 'delivery_receipt';
 }
 
-Future<void> printKitchenTicket({
-  required int orderNumber,
-  required String tableOrCustomerLabel,
-  required String waiterName,
-  required DateTime sentAt,
+class TicketRoute {
+  /// Null when the mode requires a printer type that is not configured.
+  final Printer? printer;
+  final String ticketType;
+  final String label;
+  final List<KitchenTicketItem> items;
+  TicketRoute(this.printer, this.ticketType, this.label, this.items);
+}
+
+/// Printer Routing Engine. Routing uses only printer *type* and explicit
+/// category assignments — never printer names. Category printers are
+/// additional copies and never remove items from the main kitchen/bar ticket.
+/// Items in a "general" department are treated as kitchen items.
+Future<List<TicketRoute>> routeKitchenItems({
   required List<KitchenTicketItem> items,
+  required PrintMode mode,
+  required PrintersDao printersDao,
 }) async {
-  final font = await _loadArabicFont();
-  final local = sentAt.toLocal();
-  final time =
-      '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  if (items.isEmpty) return [];
+  final barItems = items.where((i) => i.department == CategoryDepartment.bar).toList();
+  final kitchenItems = items.where((i) => i.department != CategoryDepartment.bar).toList();
 
-  final doc = pw.Document();
-  doc.addPage(
-    pw.Page(
-      pageFormat: PdfPageFormat(80 * PdfPageFormat.mm, double.infinity, marginAll: 4 * PdfPageFormat.mm),
-      theme: pw.ThemeData.withFont(base: font, bold: font),
-      build: (context) {
-        return pw.Directionality(
-          textDirection: pw.TextDirection.rtl,
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-            children: [
-              pw.Center(
-                child: pw.Text('طلب مطبخ', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-              ),
-              pw.Center(
-                child: pw.Text('#$orderNumber', style: pw.TextStyle(fontSize: 30, fontWeight: pw.FontWeight.bold)),
-              ),
-              pw.SizedBox(height: 6),
-              pw.Text(tableOrCustomerLabel, style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
-              pw.Text('الجرسون: $waiterName', style: const pw.TextStyle(fontSize: 11)),
-              pw.Text('الوقت: $time', style: const pw.TextStyle(fontSize: 11)),
-              pw.Divider(),
-              for (final item in items) ...[
-                pw.Text('${item.quantity} × ${item.name}',
-                    style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
-                for (final m in item.modifiers)
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.only(right: 10),
-                    child: pw.Text('- $m', style: const pw.TextStyle(fontSize: 11)),
-                  ),
-                if (item.notes.isNotEmpty)
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.only(right: 10),
-                    child: pw.Text('ملاحظة: ${item.notes}', style: const pw.TextStyle(fontSize: 11)),
-                  ),
-                pw.SizedBox(height: 6),
-              ],
-            ],
-          ),
-        );
-      },
-    ),
-  );
+  final routes = <TicketRoute>[];
+  switch (mode) {
+    case PrintMode.mainPrinter:
+      final main = await resolveMainPrinter(printersDao);
+      if (kitchenItems.isNotEmpty) {
+        routes.add(TicketRoute(main, TicketType.kitchen, 'مطبخ', kitchenItems));
+      }
+      if (barItems.isNotEmpty) routes.add(TicketRoute(main, TicketType.bar, 'بار', barItems));
 
-  await Printing.layoutPdf(onLayout: (format) async => doc.save());
+    case PrintMode.threePrinters:
+    case PrintMode.categoryBased:
+      final kitchen = await printersDao.getByType(PrinterType.mainKitchen);
+      final bar = await printersDao.getByType(PrinterType.mainBar);
+      if (kitchenItems.isNotEmpty) {
+        routes.add(TicketRoute(kitchen, TicketType.kitchen, 'مطبخ', kitchenItems));
+      }
+      if (barItems.isNotEmpty) routes.add(TicketRoute(bar, TicketType.bar, 'بار', barItems));
+      if (mode == PrintMode.categoryBased) {
+        for (final printer in await printersDao.getAll()) {
+          if (printer.type != PrinterType.category || !printer.isActive) continue;
+          final cats = (await printersDao.categoriesForPrinter(printer.id)).toSet();
+          final subset = items.where((i) => cats.contains(i.categoryId)).toList();
+          if (subset.isNotEmpty) {
+            routes.add(TicketRoute(printer, TicketType.category, printer.name, subset));
+          }
+        }
+      }
+  }
+  return routes;
 }
+
+/// Mode 1's single printer: the customer printer, else the main kitchen one.
+Future<Printer?> resolveMainPrinter(PrintersDao dao) async =>
+    await dao.getByType(PrinterType.customer) ?? await dao.getByType(PrinterType.mainKitchen);
+
+Future<Printer?> resolveReceiptPrinter(PrintMode mode, PrintersDao dao) =>
+    mode == PrintMode.mainPrinter ? resolveMainPrinter(dao) : dao.getByType(PrinterType.customer);

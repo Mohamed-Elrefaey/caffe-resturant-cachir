@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -36,13 +36,13 @@ class CafePosApp extends ConsumerWidget {
           child: CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.f1): () =>
-                  router.go('/pos'),
+                  router.go('/home/pos'),
               const SingleActivator(LogicalKeyboardKey.f2): () =>
-                  router.go('/tables'),
+                  router.go('/home/tables'),
               const SingleActivator(LogicalKeyboardKey.f3): () =>
-                  router.go('/orders'),
+                  router.go('/home/orders'),
               const SingleActivator(LogicalKeyboardKey.f4): () =>
-                  router.go('/reports'),
+                  router.go('/home/reports'),
               const SingleActivator(LogicalKeyboardKey.escape): () {
                 final nav = router.routerDelegate.navigatorKey.currentState;
                 if (nav != null && nav.canPop()) nav.pop();
@@ -55,3 +55,4 @@ class CafePosApp extends ConsumerWidget {
     );
   }
 }
+

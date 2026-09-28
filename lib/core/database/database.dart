@@ -3,9 +3,12 @@ import 'package:uuid/uuid.dart';
 
 import 'connection/connection.dart';
 import 'daos/categories_dao.dart';
+import 'daos/customers_dao.dart';
 import 'daos/employees_dao.dart';
 import 'daos/expenses_dao.dart';
 import 'daos/orders_dao.dart';
+import 'daos/print_jobs_dao.dart';
+import 'daos/printers_dao.dart';
 import 'daos/products_dao.dart';
 import 'daos/reservations_dao.dart';
 import 'daos/sections_tables_dao.dart';
@@ -14,6 +17,19 @@ import 'tables.dart';
 part 'database.g.dart';
 
 const _uuid = Uuid();
+
+const _indexes = [
+  'CREATE UNIQUE INDEX IF NOT EXISTS ux_order_batches_order_number ON order_batches (order_id, batch_number)',
+  'CREATE UNIQUE INDEX IF NOT EXISTS ux_order_batch_items_batch_item ON order_batch_items (batch_id, order_item_id)',
+  'CREATE INDEX IF NOT EXISTS ix_order_items_order ON order_items (order_id)',
+  'CREATE INDEX IF NOT EXISTS ix_print_jobs_order ON print_jobs (order_id)',
+  'CREATE INDEX IF NOT EXISTS ix_print_jobs_batch ON print_jobs (batch_id)',
+  'CREATE INDEX IF NOT EXISTS ix_print_jobs_status ON print_jobs (status)',
+  'CREATE INDEX IF NOT EXISTS ix_audit_logs_created ON audit_logs (created_at)',
+  'CREATE INDEX IF NOT EXISTS ix_audit_logs_order ON audit_logs (order_id)',
+  'CREATE INDEX IF NOT EXISTS ix_orders_customer ON orders (customer_id)',
+  'CREATE INDEX IF NOT EXISTS ix_customer_addresses_customer ON customer_addresses (customer_id)',
+];
 
 @DriftDatabase(
   tables: [
@@ -30,6 +46,15 @@ const _uuid = Uuid();
     OrderItemModifiers,
     Reservations,
     Expenses,
+    Printers,
+    PrinterCategories,
+    OrderBatches,
+    OrderBatchItems,
+    PrintJobs,
+    AuditLogs,
+    Customers,
+    CustomerPhones,
+    CustomerAddresses,
   ],
   daos: [
     CategoriesDao,
@@ -39,19 +64,61 @@ const _uuid = Uuid();
     OrdersDao,
     ReservationsDao,
     ExpensesDao,
+    PrintersDao,
+    PrintJobsDao,
+    CustomersDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(openConnection());
+  AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seed(this);
+        },
+        beforeOpen: (details) async {
+          for (final sql in _indexes) {
+            await customStatement(sql);
+          }
+          if (!details.wasCreated) await printJobsDao.recoverStuckJobs();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(orders, orders.customerAddress);
+          }
+          if (from < 3) {
+            await m.addColumn(categories, categories.department);
+            await m.createTable(printers);
+            await m.createTable(printerCategories);
+          }
+          if (from < 4) {
+            await m.addColumn(orderItems, orderItems.sentQuantity);
+            await customStatement(
+                'UPDATE order_items SET sent_quantity = quantity WHERE sent_to_kitchen = 1');
+            await m.createTable(orderBatches);
+            await m.createTable(orderBatchItems);
+            await m.createTable(printJobs);
+            await m.createTable(auditLogs);
+          }
+          if (from < 5) {
+            // From < 3 the printers table was just created with this column.
+            if (from >= 3) await m.addColumn(printers, printers.paperWidth);
+            await m.addColumn(orderItemModifiers, orderItemModifiers.kind);
+          }
+          if (from < 6) {
+            await m.addColumn(orders, orders.deliveryFee);
+            await m.addColumn(orders, orders.customerId);
+            await m.createTable(customers);
+            await m.createTable(customerPhones);
+            await m.createTable(customerAddresses);
+            await _backfillCustomers(this);
+          }
         },
       );
 }
@@ -196,4 +263,31 @@ Future<void> _seed(AppDatabase db) async {
     pin: '5678',
     role: EmployeeRole.waiter,
   ));
+}
+
+/// Turns past orders that carry a phone number into customers: one customer
+/// per phone (latest name wins), every distinct address remembered, and the
+/// orders linked. Order rows themselves are not otherwise changed.
+Future<void> _backfillCustomers(AppDatabase db) async {
+  final rows = await db.customSelect(
+    "SELECT id, customer_name, customer_phone, customer_address FROM orders "
+    "WHERE TRIM(customer_phone) != '' ORDER BY created_at, rowid",
+  ).get();
+  final idByPhone = <String, String>{};
+  for (final r in rows) {
+    final phone = normalizePhone(r.read<String>('customer_phone'));
+    if (phone.isEmpty) continue;
+    final name = r.read<String>('customer_name').trim();
+    var id = idByPhone[phone];
+    if (id == null) {
+      id = await db.customersDao.createCustomer(name.isEmpty ? phone : name);
+      await db.customersDao.addPhone(id, phone);
+      idByPhone[phone] = id;
+    } else if (name.isNotEmpty) {
+      await db.customersDao.updateCustomer(id, name: name);
+    }
+    await db.customersDao.addAddress(id, r.read<String>('customer_address'));
+    await db.customStatement(
+        'UPDATE orders SET customer_id = ? WHERE id = ?', [id, r.read<String>('id')]);
+  }
 }

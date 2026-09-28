@@ -8,4 +8,21 @@ mixin _$ProductsDaoMixin on DatabaseAccessor<AppDatabase> {
   $ProductsTable get products => attachedDatabase.products;
   $ModifierGroupsTable get modifierGroups => attachedDatabase.modifierGroups;
   $ModifiersTable get modifiers => attachedDatabase.modifiers;
+  ProductsDaoManager get managers => ProductsDaoManager(this);
+}
+
+class ProductsDaoManager {
+  final _$ProductsDaoMixin _db;
+  ProductsDaoManager(this._db);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db.attachedDatabase, _db.products);
+  $$ModifierGroupsTableTableManager get modifierGroups =>
+      $$ModifierGroupsTableTableManager(
+        _db.attachedDatabase,
+        _db.modifierGroups,
+      );
+  $$ModifiersTableTableManager get modifiers =>
+      $$ModifiersTableTableManager(_db.attachedDatabase, _db.modifiers);
 }

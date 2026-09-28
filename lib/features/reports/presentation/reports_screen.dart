@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/database/tables.dart';
 import '../../../core/settings/app_settings.dart';
@@ -75,7 +74,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         title: const Text('التقارير'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_forward),
-          onPressed: () => context.go('/home'),
+          onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
