@@ -1174,6 +1174,16 @@ class _MenuPane extends ConsumerWidget {
 
             onChanged: onSearchChanged,
 
+            // Enter adds the first product matching the search.
+            onSubmitted: (q) {
+              final needle = q.trim().toLowerCase();
+              if (needle.isEmpty) return;
+              final match = (productsAsync.value ?? const <Product>[])
+                  .where((p) => p.name.toLowerCase().contains(needle))
+                  .firstOrNull;
+              if (match != null) onProductTap(match);
+            },
+
           ),
 
         ),

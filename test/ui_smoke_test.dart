@@ -1,6 +1,7 @@
 import 'package:cafe_pos/core/database/database.dart';
 import 'package:cafe_pos/core/database/database_provider.dart';
 import 'package:cafe_pos/core/utils/money.dart';
+import 'package:cafe_pos/core/keyboard/keyboard_navigation.dart';
 import 'package:cafe_pos/features/auth/application/auth_provider.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
@@ -8,9 +9,12 @@ import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+final _navKey = GlobalKey<NavigatorState>();
 
 /// Drives the real screens against an in-memory database, logged in as the
 /// seeded admin (PIN 0000).
@@ -26,6 +30,11 @@ Future<(ProviderContainer, AppDatabase)> _pump(WidgetTester tester, Widget scree
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
+      navigatorKey: _navKey,
+      builder: (context, child) => KeyboardNavigation(
+        navigator: () => _navKey.currentState,
+        child: child!,
+      ),
       home: Directionality(textDirection: TextDirection.rtl, child: screen),
     ),
   ));
@@ -82,9 +91,12 @@ void main() {
     await _settle(tester);
     expect(find.text('واتساب (اختياري)'), findsOneWidget);
     // Collapse to icons only.
-    await tester.tap(find.text('تصغير القائمة'));
+    await tester.tap(find.byTooltip('تصغير القائمة'));
     await _settle(tester);
-    expect(find.text('تصغير القائمة'), findsNothing);
+    expect(find.text('الطابعات'), findsNothing, reason: 'collapsed to icons');
+    await tester.tap(find.byTooltip('تكبير القائمة'));
+    await _settle(tester);
+    expect(find.text('الطابعات'), findsOneWidget);
     await _dispose(tester, c, db);
   });
 
@@ -149,6 +161,62 @@ void main() {
             .text,
         isEmpty);
     expect(tester.takeException(), isNull);
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('keyboard: Backspace deletes while typing, goes back otherwise', (tester) async {
+    final (c, db) = await _pump(tester, const CustomersScreen());
+    await tester.tap(find.text('عميل جديد'));
+    await _settle(tester);
+    final nameField = find.widgetWithText(TextField, 'الاسم');
+    await tester.enterText(nameField, 'Ali');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await _settle(tester);
+    expect(find.byType(AlertDialog), findsOneWidget, reason: 'typing: dialog stays open');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await _settle(tester);
+    expect(find.byType(AlertDialog), findsNothing, reason: 'not typing: Backspace closes dialog');
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('keyboard: Enter in a dialog field saves; Enter in a multi-line field does not',
+      (tester) async {
+    final (c, db) = await _pump(tester, const CustomersScreen());
+    await tester.tap(find.text('عميل جديد'));
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'العنوان بالكامل (اختياري)'), 'Nile St.');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.byType(AlertDialog), findsOneWidget, reason: 'multi-line field keeps Enter');
+
+    await tester.enterText(find.widgetWithText(TextField, 'الاسم'), 'Enter Customer');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Enter Customer'), findsWidgets, reason: 'customer saved by Enter');
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('keyboard: Enter in general settings presses Save', (tester) async {
+    final (c, db) = await _pump(tester, const SettingsScreen());
+    await tester.enterText(find.widgetWithText(TextField, 'اسم المحل / الكافيه'), 'My Cafe');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text('تم حفظ الإعدادات'), findsOneWidget);
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('keyboard: Enter in POS search adds the first matching product', (tester) async {
+    final (c, db) = await _pump(tester, const PosScreen(mode: PosMode.takeaway));
+    expect(find.text('لا توجد أصناف في السلة'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'ابحث عن صنف...'), 'شاي');
+    // On desktop, Enter in a text field fires its text-input 'done' action.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(find.text('لا توجد أصناف في السلة'), findsNothing, reason: 'product added to cart');
     await _dispose(tester, c, db);
   });
 }

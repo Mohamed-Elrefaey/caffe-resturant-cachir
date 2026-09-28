@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/keyboard/keyboard_navigation.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'routing/app_router.dart';
@@ -48,7 +49,10 @@ class CafePosApp extends ConsumerWidget {
                 if (nav != null && nav.canPop()) nav.pop();
               },
             },
-            child: Focus(autofocus: true, child: child!),
+            child: KeyboardNavigation(
+              navigator: () => router.routerDelegate.navigatorKey.currentState,
+              child: Focus(autofocus: true, child: child!),
+            ),
           ),
         );
       },
