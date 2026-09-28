@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/pin_confirm_dialog.dart';
+import '../../auth/presentation/shift_button.dart';
 import '../../customers/presentation/customers_screen.dart';
 import '../../employees/presentation/employees_screen.dart';
 import '../../expenses/presentation/expenses_screen.dart';
@@ -110,11 +111,7 @@ class HomeDashboardScreen extends ConsumerWidget {
               tooltip: 'إدارة الموظفين',
               onPressed: () => _push(context, const EmployeesScreen()),
             ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'تسجيل الخروج',
-            onPressed: () => ref.read(authProvider.notifier).logout(),
-          ),
+          const ShiftButton(),
           const Gap(8),
         ],
       ),

@@ -60,8 +60,20 @@ class AuthNotifier extends Notifier<AuthState> {
     state = state.copyWith(shift: shift);
   }
 
+  /// The open shift as stored now (sales are added in the DB during the day,
+  /// so the copy held in [state] can be stale).
+  Future<Shift?> currentShift() async {
+    final employee = state.employee;
+    if (employee == null) return null;
+    final shift = await _dao.getActiveShift(employee.id);
+    state = shift == null ? state.copyWith(clearShift: true) : state.copyWith(shift: shift);
+    return shift;
+  }
+
+  /// Closes the shift but keeps the employee logged in, so a new shift can
+  /// be opened right away.
   Future<void> endShift(int closingCashPiastres) async {
-    final shift = state.shift;
+    final shift = await currentShift();
     if (shift == null) return;
     await _dao.endShift(ShiftsCompanion(
       id: Value(shift.id),
@@ -72,7 +84,7 @@ class AuthNotifier extends Notifier<AuthState> {
       closingCash: Value(closingCashPiastres),
       totalSales: Value(shift.totalSales),
     ));
-    state = state.copyWith(clearShift: true, clearEmployee: true);
+    state = state.copyWith(clearShift: true);
   }
 
   void clearError() {

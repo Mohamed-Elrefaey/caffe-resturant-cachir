@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/pin_confirm_dialog.dart';
+import '../../auth/presentation/shift_button.dart';
 import '../../customers/presentation/customers_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
@@ -89,11 +90,7 @@ class FloorPlanScreen extends ConsumerWidget {
                   tooltip: 'لوحة الإدارة',
                   onPressed: () => _openManagement(context, ref),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.logout),
-                  tooltip: 'تسجيل الخروج',
-                  onPressed: () => ref.read(authProvider.notifier).logout(),
-                ),
+                const ShiftButton(),
                 const Gap(8),
               ]
             : null,

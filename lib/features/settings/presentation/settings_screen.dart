@@ -10,6 +10,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/presentation/shift_button.dart';
 import '../../customers/presentation/customers_screen.dart';
 import '../../employees/presentation/employees_screen.dart';
 import '../../expenses/presentation/expenses_screen.dart';
@@ -392,22 +393,6 @@ class _GeneralTab extends ConsumerWidget {
     );
     final others = <Widget>[
       _SectionCard(
-        title: 'اللغة',
-        children: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'ar', label: Text('العربية')),
-              ButtonSegment(value: 'en', label: Text('English')),
-            ],
-            selected: {settings.language},
-            onSelectionChanged: (v) => ref
-                .read(settingsProvider.notifier)
-                .update(settings.copyWith(language: v.first)),
-          ),
-        ],
-      ),
-      const Gap(16),
-      _SectionCard(
         title: 'الوردية',
         children: [
           if (auth.shift != null) ...[
@@ -419,7 +404,7 @@ class _GeneralTab extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.danger,
               ),
-              onPressed: () => _endShiftDialog(context, ref),
+              onPressed: () => endShiftDialog(context, ref),
               icon: const Icon(Icons.logout),
               label: const Text('إنهاء الوردية'),
             ),
@@ -510,76 +495,6 @@ class _GeneralTab extends ConsumerWidget {
 
   String _fmt(DateTime d) =>
       '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
-  Future<void> _endShiftDialog(BuildContext context, WidgetRef ref) async {
-    final shift = ref.read(authProvider).shift;
-    if (shift == null) return;
-    final expected = shift.openingCash + shift.totalSales;
-    final controller = TextEditingController(
-      text: (expected / 100).toStringAsFixed(2),
-    );
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          final counted = ((double.tryParse(controller.text.trim()) ?? 0) * 100)
-              .round();
-          final diff = counted - expected;
-          return AlertDialog(
-            title: const Text('تسوية الدرج وإنهاء الوردية'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('الرصيد الافتتاحي: ${formatMoney(shift.openingCash)}'),
-                Text('المبيعات: ${formatMoney(shift.totalSales)}'),
-                Text('المتوقع في الدرج: ${formatMoney(expected)}'),
-                const Gap(12),
-                TextField(
-                  controller: controller,
-                  decoration: const InputDecoration(
-                    labelText: 'المبلغ الفعلي بالدرج',
-                  ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                  autofocus: true,
-                ),
-                const Gap(8),
-                Text(
-                  diff == 0
-                      ? 'مطابق'
-                      : (diff > 0
-                            ? 'زيادة ${formatMoney(diff)}'
-                            : 'عجز ${formatMoney(-diff)}'),
-                  style: TextStyle(
-                    color: diff == 0 ? AppColors.success : AppColors.danger,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('إلغاء'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                ),
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('تأكيد وإنهاء'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-    if (confirmed != true) return;
-    final counted = ((double.tryParse(controller.text.trim()) ?? 0) * 100)
-        .round();
-    await ref.read(authProvider.notifier).endShift(counted);
-  }
 
   Future<void> _restoreDialog(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(

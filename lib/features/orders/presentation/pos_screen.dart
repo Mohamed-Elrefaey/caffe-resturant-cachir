@@ -722,14 +722,26 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final c = await dao.findByPhone(phone);
     final addresses = c == null ? const <CustomerAddress>[] : await dao.addressesFor(c.id);
     if (!mounted || seq != _lookupSeq) return;
+    final previous = _customer;
     setState(() {
       _customer = c;
       _savedAddresses = [for (final a in addresses) a.address];
-      if (c != null && _customerNameController.text.trim().isEmpty) {
+      if (c == null) {
+        // The number no longer belongs to the registered customer: drop the
+        // name/address that came from them.
+        if (previous != null) {
+          _customerNameController.clear();
+          _customerAddressController.clear();
+        }
+        return;
+      }
+      final switched = previous != null && previous.id != c.id;
+      if (switched || _customerNameController.text.trim().isEmpty) {
         _customerNameController.text = c.name;
       }
-      if (_savedAddresses.isNotEmpty && _customerAddressController.text.trim().isEmpty) {
-        _customerAddressController.text = _savedAddresses.first;
+      if (switched || _customerAddressController.text.trim().isEmpty) {
+        _customerAddressController.text =
+            _savedAddresses.isEmpty ? '' : _savedAddresses.first;
       }
     });
   }

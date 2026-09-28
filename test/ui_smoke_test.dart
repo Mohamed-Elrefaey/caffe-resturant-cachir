@@ -3,10 +3,11 @@ import 'package:cafe_pos/core/database/database_provider.dart';
 import 'package:cafe_pos/core/utils/money.dart';
 import 'package:cafe_pos/core/keyboard/keyboard_navigation.dart';
 import 'package:cafe_pos/features/auth/application/auth_provider.dart';
+import 'package:cafe_pos/features/auth/presentation/shift_button.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -219,4 +220,85 @@ void main() {
     expect(find.text('لا توجد أصناف في السلة'), findsNothing, reason: 'product added to cart');
     await _dispose(tester, c, db);
   });
+
+  testWidgets('shift button: open with opening cash, end keeps today\'s sales', (tester) async {
+    final (c, db) = await _pump(
+      tester,
+      const Scaffold(appBar: _ShiftBar()),
+    );
+    // The app's startup auto-login (cashier) may finish after ours; log in again.
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('0000'));
+    await _settle(tester);
+    // Admin has no open shift → "open shift".
+    expect(find.text('فتح وردية'), findsOneWidget);
+    await tester.tap(find.text('فتح وردية'));
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField), '100');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter); // presses "بدء الوردية"
+    await _settle(tester);
+    expect(find.text('إنهاء الوردية'), findsOneWidget);
+
+    final shift = c.read(authProvider).shift!;
+    expect(shift.openingCash, 10000);
+    await _io(tester, db.employeesDao.incrementShiftSales(shift.id, 5000));
+
+    await tester.tap(find.text('إنهاء الوردية'));
+    await _settle(tester);
+    expect(find.text('المبيعات: ${formatMoney(5000)}'), findsOneWidget,
+        reason: 'dialog uses the up-to-date sales from the database');
+    await tester.tap(find.text('تأكيد وإنهاء'));
+    await _settle(tester);
+
+    expect(find.text('فتح وردية'), findsOneWidget);
+    expect(c.read(authProvider).employee, isNotNull, reason: 'still logged in');
+    final saved = await _io(
+        tester,
+        (db.select(db.shifts)..where((t) => t.id.equals(shift.id))).getSingle());
+    expect(saved.endedAt, isNotNull);
+    expect(saved.totalSales, 5000, reason: 'sales not overwritten when closing');
+    expect(saved.closingCash, 15000);
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('POS: deleting a digit of a registered phone clears its name and address',
+      (tester) async {
+    final (c, db) = await _pump(tester, const PosScreen(mode: PosMode.delivery));
+    await _io(tester, () async {
+      final id = await db.customersDao.createCustomer('Ali');
+      await db.customersDao.addPhone(id, '01099999999');
+      await db.customersDao.addAddress(id, 'Home: 12 Nile St.');
+      final id2 = await db.customersDao.createCustomer('Sara');
+      await db.customersDao.addPhone(id2, '01188888888');
+      await db.customersDao.addAddress(id2, 'Sara address');
+    }());
+    String text(String label) =>
+        tester.widget<TextField>(find.widgetWithText(TextField, label)).controller!.text;
+
+    await tester.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '01099999999');
+    await _settle(tester);
+    expect(text('اسم العميل'), 'Ali');
+    expect(text('العنوان بالكامل'), 'Home: 12 Nile St.');
+
+    await tester.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '0109999999');
+    await _settle(tester);
+    expect(text('اسم العميل'), isEmpty);
+    expect(text('العنوان بالكامل'), isEmpty);
+    expect(find.textContaining('عميل مسجل'), findsNothing);
+
+    // Switching straight to another registered number shows that customer.
+    await tester.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '01099999999');
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '01188888888');
+    await _settle(tester);
+    expect(text('اسم العميل'), 'Sara');
+    expect(text('العنوان بالكامل'), 'Sara address');
+    await _dispose(tester, c, db);
+  });}
+
+class _ShiftBar extends StatelessWidget implements PreferredSizeWidget {
+  const _ShiftBar();
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+  @override
+  Widget build(BuildContext context) => AppBar(actions: const [ShiftButton()]);
 }
