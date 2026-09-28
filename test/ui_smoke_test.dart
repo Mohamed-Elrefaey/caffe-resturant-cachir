@@ -8,6 +8,8 @@ import 'package:cafe_pos/features/auth/presentation/shift_button.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
+import 'package:cafe_pos/features/shifts/presentation/shift_watcher.dart';
+import 'package:cafe_pos/features/shifts/shift_providers.dart';
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -247,20 +249,27 @@ void main() {
     expect(find.text('فتح وردية'), findsOneWidget);
     await tester.tap(find.text('فتح وردية'));
     await _settle(tester);
+    // The dialog offers the schedule slots and the opening cash.
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
     await tester.enterText(find.byType(TextField), '100');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter); // presses "بدء الوردية"
     await _settle(tester);
-    expect(find.text('إنهاء الوردية'), findsOneWidget);
 
     final shift = c.read(authProvider).shift!;
     expect(shift.openingCash, 10000);
+    expect(shift.scheduleName, isNotEmpty);
+    expect(shift.plannedEnd, isNotNull);
+    expect(find.textContaining('إنهاء '), findsOneWidget);
     await _io(tester, db.employeesDao.incrementShiftSales(shift.id, 5000));
 
-    await tester.tap(find.text('إنهاء الوردية'));
+    // Ending opens the full shift count.
+    await tester.tap(find.textContaining('إنهاء '));
     await _settle(tester);
-    expect(find.text('المبيعات: ${formatMoney(5000)}'), findsOneWidget,
-        reason: 'dialog uses the up-to-date sales from the database');
-    await tester.tap(find.text('تأكيد وإنهاء'));
+    expect(find.text('جرد الوردية'), findsOneWidget);
+    expect(find.text('المتوقع في الدرج'), findsOneWidget);
+    await tester.tap(find.text('طباعة الجرد وإنهاء الوردية'));
+    await _settle(tester);
+    await tester.tap(find.text('متابعة بنفس الحساب'));
     await _settle(tester);
 
     expect(find.text('فتح وردية'), findsOneWidget);
@@ -270,7 +279,7 @@ void main() {
         (db.select(db.shifts)..where((t) => t.id.equals(shift.id))).getSingle());
     expect(saved.endedAt, isNotNull);
     expect(saved.totalSales, 5000, reason: 'sales not overwritten when closing');
-    expect(saved.closingCash, 15000);
+    expect(saved.closingCash, 10000, reason: 'no cash orders: drawer = opening cash');
     await _dispose(tester, c, db);
   });
 
@@ -357,6 +366,109 @@ void main() {
     // No new shift was created automatically.
     final all = await _io(tester, db.select(db.shifts).get());
     expect(all.length, 1);
+    c.dispose();
+    await _io(tester, db.close());
+  });
+  testWidgets('scheduled shift: 15-min warning, forced count at end, snooze, handover to next cashier',
+      (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var now = DateTime(2026, 9, 28, 15, 40);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final c = ProviderContainer(overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      clockProvider.overrideWithValue(() => now),
+    ]);
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('0000'));
+    await _settle(tester);
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('0000'));
+    final schedules = await _io(tester, db.employeesDao.getSchedules());
+    final morning = schedules.firstWhere((s) => s.startMinute == 8 * 60);
+    await _io(tester, c.read(authProvider.notifier).startShift(50000, schedule: morning));
+    expect(c.read(authProvider).shift!.plannedEnd!.toLocal(), DateTime(2026, 9, 28, 16));
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        navigatorKey: _navKey,
+        builder: (context, child) => Theme(
+          data: withCenteredToasts(Theme.of(context), MediaQuery.sizeOf(context)),
+          child: KeyboardNavigation(
+            navigator: () => _navKey.currentState,
+            child: ShiftWatcher(
+              navigator: () => _navKey.currentState,
+              interval: const Duration(seconds: 1),
+              child: child!,
+            ),
+          ),
+        ),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: PosScreen(mode: PosMode.takeaway),
+        ),
+      ),
+    ));
+    await _settle(tester);
+    expect(find.text('ابحث عن صنف...'), findsOneWidget);
+
+    // 14 minutes before the end → warning toast.
+    now = DateTime(2026, 9, 28, 15, 46);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.textContaining('تنتهي بعد 14 دقيقة'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+
+    // End time → the count screen opens by itself.
+    now = DateTime(2026, 9, 28, 16, 0);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.text('انتهى وقت الوردية — جرد الوردية'), findsOneWidget);
+    expect(find.textContaining('مرحّلة للوردية التالية'), findsWidgets);
+
+    // Snooze 5 minutes → back to the POS; after 5 minutes the count returns.
+    await tester.tap(find.text('تذكير بعد 5 دقائق'));
+    await _settle(tester);
+    expect(find.text('ابحث عن صنف...'), findsOneWidget);
+    now = DateTime(2026, 9, 28, 16, 6);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.text('انتهى وقت الوردية — جرد الوردية'), findsOneWidget);
+
+    // Close: prints, ends the shift, proposes the next one.
+    await tester.tap(find.text('طباعة الجرد وإنهاء الوردية'));
+    await _settle(tester);
+    expect(find.text('تسليم الوردية'), findsOneWidget);
+    expect(find.textContaining('الوردية المسائية'), findsWidgets);
+    final closed = await _io(tester, (db.select(db.shifts)..where((t) => t.id.isNotNull())).get());
+    expect(closed.single.endedAt, isNotNull);
+    expect(closed.single.closingCash, 50000);
+    final report = await _io(tester, db.select(db.printJobs).get());
+    expect(report.single.ticketType, 'shift_report');
+
+    await tester.tap(find.text('تسجيل دخول الكاشير التالي'));
+    await _settle(tester);
+    expect(c.read(authProvider).employee, isNull, reason: 'next cashier must use their PIN');
+    final evening = schedules.firstWhere((s) => s.startMinute == 16 * 60);
+    expect(c.read(handoverProvider)!.scheduleId, evening.id);
+    expect(c.read(handoverProvider)!.cash, 50000);
+
+    // Next cashier logs in → asked to open the next shift, prefilled.
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('1234'));
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.text('فتح وردية'), findsWidgets);
+    expect(find.textContaining('رصيد مُسلَّم من الوردية السابقة'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    final next = c.read(authProvider).shift!;
+    expect(next.scheduleName, 'الوردية المسائية');
+    expect(next.openingCash, 50000);
+    expect(next.plannedEnd!.toLocal(), DateTime(2026, 9, 29, 0));
+
+    await tester.pumpWidget(const SizedBox());
     c.dispose();
     await _io(tester, db.close());
   });}

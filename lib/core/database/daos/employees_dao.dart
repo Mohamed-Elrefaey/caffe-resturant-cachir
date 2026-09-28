@@ -4,7 +4,36 @@ import '../tables.dart';
 
 part 'employees_dao.g.dart';
 
-@DriftAccessor(tables: [Employees, Shifts])
+/// Quick count (جرد) of one shift.
+class ShiftReport {
+  final int paidOrders;
+  final int totalSales;
+  final int cashSales;
+  final int cardSales;
+  final int discounts;
+  final int deliveryFees;
+  final int expenses;
+  final int cancelledOrders;
+  final int openOrders;
+  final int openingCash;
+  const ShiftReport({
+    required this.paidOrders,
+    required this.totalSales,
+    required this.cashSales,
+    required this.cardSales,
+    required this.discounts,
+    required this.deliveryFees,
+    required this.expenses,
+    required this.cancelledOrders,
+    required this.openOrders,
+    required this.openingCash,
+  });
+
+  /// Cash that should be in the drawer: opening + cash taken − cash expenses.
+  int get expectedCash => openingCash + cashSales - expenses;
+}
+
+@DriftAccessor(tables: [Employees, Shifts, ShiftSchedules, Orders, Expenses])
 class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixin {
   EmployeesDao(super.db);
 
@@ -84,5 +113,75 @@ class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixi
     if (shift == null) return;
     await (update(shifts)..where((t) => t.id.equals(shiftId)))
         .write(ShiftsCompanion(totalSales: Value(shift.totalSales + amount)));
+  }
+
+  // ── Shift schedules ────────────────────────────────────────────────────
+
+  Stream<List<ShiftSchedule>> watchSchedules() => (select(shiftSchedules)
+        ..orderBy([(t) => OrderingTerm.asc(t.displayOrder), (t) => OrderingTerm.asc(t.startMinute)]))
+      .watch();
+
+  Future<List<ShiftSchedule>> getSchedules() => (select(shiftSchedules)
+        ..orderBy([(t) => OrderingTerm.asc(t.displayOrder), (t) => OrderingTerm.asc(t.startMinute)]))
+      .get();
+
+  Future<void> saveSchedule(ShiftSchedulesCompanion entry) =>
+      into(shiftSchedules).insertOnConflictUpdate(entry);
+
+  Future<void> deleteSchedule(String id) =>
+      (delete(shiftSchedules)..where((t) => t.id.equals(id))).go();
+
+  Future<Shift?> getShift(String id) =>
+      (select(shifts)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  /// Counts everything that happened during [shift] up to [until].
+  Future<ShiftReport> shiftReport(Shift shift, DateTime until) async {
+    final from = shift.startedAt;
+    final paid = await (select(orders)
+          ..where((t) =>
+              t.status.equalsValue(OrderStatus.paid) &
+              t.paidAt.isBiggerOrEqualValue(from) &
+              t.paidAt.isSmallerOrEqualValue(until)))
+        .get();
+    var cash = 0, card = 0;
+    for (final o in paid) {
+      switch (o.paymentMethod) {
+        case PaymentMethod.card:
+          card += o.totalAmount;
+        case PaymentMethod.split:
+          cash += o.cashReceived ?? 0;
+          card += o.cardReceived ?? 0;
+        case PaymentMethod.cash:
+        case null:
+          cash += o.totalAmount;
+      }
+    }
+    final cancelled = await (select(orders)
+          ..where((t) =>
+              t.status.equalsValue(OrderStatus.cancelled) &
+              t.createdAt.isBiggerOrEqualValue(from) &
+              t.createdAt.isSmallerOrEqualValue(until)))
+        .get();
+    final open = await (select(orders)
+          ..where((t) =>
+              t.status.equalsValue(OrderStatus.paid).not() &
+              t.status.equalsValue(OrderStatus.cancelled).not()))
+        .get();
+    final spent = await (select(expenses)
+          ..where((t) =>
+              t.createdAt.isBiggerOrEqualValue(from) & t.createdAt.isSmallerOrEqualValue(until)))
+        .get();
+    return ShiftReport(
+      paidOrders: paid.length,
+      totalSales: paid.fold(0, (s, o) => s + o.totalAmount),
+      cashSales: cash,
+      cardSales: card,
+      discounts: paid.fold(0, (s, o) => s + o.discount),
+      deliveryFees: paid.fold(0, (s, o) => s + o.deliveryFee),
+      expenses: spent.fold(0, (s, e) => s + e.amount),
+      cancelledOrders: cancelled.length,
+      openOrders: open.length,
+      openingCash: shift.openingCash,
+    );
   }
 }

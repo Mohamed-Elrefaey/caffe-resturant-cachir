@@ -143,6 +143,19 @@ class Employees extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// A daily shift slot, e.g. 08:00 → 16:00. Times are minutes after midnight;
+/// an end at or before the start means the shift crosses midnight.
+class ShiftSchedules extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get startMinute => integer()();
+  IntColumn get endMinute => integer()();
+  IntColumn get displayOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class Shifts extends Table {
   TextColumn get id => text()();
   TextColumn get employeeId => text().references(Employees, #id)();
@@ -151,6 +164,10 @@ class Shifts extends Table {
   IntColumn get openingCash => integer().withDefault(const Constant(0))();
   IntColumn get closingCash => integer().nullable()();
   IntColumn get totalSales => integer().withDefault(const Constant(0))();
+  TextColumn get scheduleId => text().nullable()();
+  TextColumn get scheduleName => text().withDefault(const Constant(''))();
+  /// When the shift is due to end according to its schedule.
+  DateTimeColumn get plannedEnd => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

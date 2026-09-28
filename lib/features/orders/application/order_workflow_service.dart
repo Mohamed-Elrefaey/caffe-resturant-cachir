@@ -13,6 +13,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/utils/money.dart';
 import '../../printing/print_models.dart';
 import '../../printing/thermal_receipt_renderer.dart';
+import '../../shifts/shift_service.dart';
 import '../../kitchen/application/kitchen_ticket_service.dart';
 import '../../printing/printer_output.dart';
 
@@ -342,6 +343,26 @@ class OrderWorkflowService {
     return newId;
   }
 
+  /// Queues the end-of-shift count on the cashier printer.
+  Future<bool> printShiftReport(String shiftId, {required DateTime until, int? countedCash}) async {
+    final printer = await resolveReceiptPrinter(settings().effectivePrintMode, db.printersDao);
+    final id = 'shift-$shiftId-${until.microsecondsSinceEpoch}';
+    await db.printJobsDao.insertJob(PrintJobsCompanion.insert(
+      id: id,
+      printerId: Value(printer?.id),
+      printerSystemName: Value(printer?.systemName ?? ''),
+      ticketType: TicketType.shiftReport,
+      department: const Value('customer'),
+      payload: Value(jsonEncode({
+        'shiftId': shiftId,
+        'until': until.toUtc().toIso8601String(),
+        'counted': countedCash,
+      })),
+      createdAt: DateTime.now().toUtc(),
+    ));
+    return processJob(id);
+  }
+
   // ── Physical printing ────────────────────────────────────────────────────
 
   Future<void> _printForReal(PrintJob job) async {
@@ -364,7 +385,11 @@ class OrderWorkflowService {
     final payload = jsonDecode(job.payload) as Map<String, dynamic>;
     final isReprint = payload.containsKey('reprintOf');
     switch (job.ticketType) {
-      case TicketType.receipt:
+      case TicketType.shiftReport:
+        final shift = (await db.employeesDao.getShift(payload['shiftId'] as String))!;
+        final report =
+            await buildShiftReport(db, shift, DateTime.parse(payload['until'] as String));
+        return renderer.renderShiftReport(report, countedCash: payload['counted'] as int?);      case TicketType.receipt:
       case TicketType.deliveryReceipt:
         final data = await receiptData(
             payload['orderId'] as String, payload['cashier'] as String? ?? '', isReprint);

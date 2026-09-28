@@ -33,6 +33,8 @@ import '../../auth/application/auth_provider.dart';
 
 import '../../auth/presentation/shift_button.dart';
 
+import '../../shifts/shift_providers.dart';
+
 import '../application/order_workflow_service.dart';
 
 
@@ -321,7 +323,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     if (_orderId != null) return;
 
-    if (ref.read(authProvider).shift == null) {
+    final shift = ref.read(authProvider).shift;
+    if (shift == null ||
+        isShiftOverdue(shift, ref.read(clockProvider)(), ref.read(shiftSnoozeProvider))) {
       throw StateError('no open shift');
     }
 
@@ -921,6 +925,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final auth = ref.watch(authProvider);
 
     if (auth.shift == null) return const _NoShiftView();
+
+    if (isShiftOverdue(auth.shift, ref.watch(clockProvider)(), ref.watch(shiftSnoozeProvider))) {
+      return const _ShiftOverView();
+    }
 
     final role = auth.employee?.role;
 
@@ -2732,6 +2740,35 @@ class _NoShiftView extends ConsumerWidget {
             icon: const Icon(Icons.play_circle_outline),
             label: const Text('فتح وردية'),
             onPressed: () => openShiftDialog(context, ref),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Shown when the running shift reached its scheduled end: new orders wait
+/// until the shift count (جرد) is done.
+class _ShiftOverView extends ConsumerWidget {
+  const _ShiftOverView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('نقطة البيع')),
+      body: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.alarm_on_outlined, size: 64, color: AppColors.danger),
+          const Gap(16),
+          Text('انتهى وقت الوردية', style: Theme.of(context).textTheme.headlineSmall),
+          const Gap(8),
+          const Text('اعمل جرد الوردية وسلّمها للوردية التالية قبل تسجيل طلبات جديدة.'),
+          const Gap(20),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('جرد وإنهاء الوردية'),
+            onPressed: () => endShiftDialog(context, ref),
           ),
         ]),
       ),

@@ -6,7 +6,6 @@ import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/auth_provider.dart';
-import 'opening_cash_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, required this.onLoggedIn});
@@ -51,17 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
-    final authState = ref.read(authProvider);
-    if (!authState.hasOpenShift) {
-      final openingCash = await showOpeningCashDialog(context);
-      if (openingCash == null) {
-        // Cashier declined to open a shift; log back out.
-        ref.read(authProvider.notifier).logout();
-        return;
-      }
-      await ref.read(authProvider.notifier).startShift(openingCash);
-    }
-
+    // Opening a shift is prompted by the shift watcher / the POS after login.
     widget.onLoggedIn();
   }
 

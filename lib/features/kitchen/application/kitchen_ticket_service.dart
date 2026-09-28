@@ -38,6 +38,7 @@ abstract final class TicketType {
   static const category = 'category';
   static const receipt = 'receipt';
   static const deliveryReceipt = 'delivery_receipt';
+  static const shiftReport = 'shift_report';
 }
 
 class TicketRoute {

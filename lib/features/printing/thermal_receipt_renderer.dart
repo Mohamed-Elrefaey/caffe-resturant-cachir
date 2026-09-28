@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/database/tables.dart';
+import '../shifts/shift_service.dart';
 import 'print_models.dart';
 
 class ThermalFonts {
@@ -65,6 +66,24 @@ class ReceiptLabels {
   String get thankYou => _('شكرًا لكم', 'THANK YOU');
   String get seeYouAgain => _('نتمنى رؤيتكم مرة أخرى', 'WE HOPE TO SEE YOU AGAIN');
   String get endOfTicket => _('نهاية التذكرة', 'END OF TICKET');
+  String get shiftReport => _('تقرير الوردية', 'SHIFT REPORT');
+  String get shift => _('الوردية', 'SHIFT');
+  String get from => _('من', 'FROM');
+  String get to => _('إلى', 'TO');
+  String get paidOrders => _('الطلبات المدفوعة', 'PAID ORDERS');
+  String get carriedOver => _('طلبات مرحّلة للوردية التالية', 'CARRIED OVER');
+  String get cancelledOrders => _('طلبات ملغاة', 'CANCELLED');
+  String get itemsSold => _('الأصناف المباعة', 'ITEMS SOLD');
+  String get cashDrawer => _('الدرج', 'CASH DRAWER');
+  String get openingCash => _('الرصيد الافتتاحي', 'OPENING');
+  String get cashSales => _('مبيعات نقدية', 'CASH SALES');
+  String get cardSales => _('مبيعات بطاقة', 'CARD SALES');
+  String get expenses => _('مصروفات', 'EXPENSES');
+  String get expected => _('المتوقع', 'EXPECTED');
+  String get counted => _('الفعلي', 'COUNTED');
+  String get difference => _('الفرق', 'DIFFERENCE');
+  String get ordersCount => _('عدد الطلبات', 'ORDERS');
+  String get none => _('لا يوجد', 'NONE');
   String get tel => _('تليفون', 'Tel');
   String get whatsapp => 'WhatsApp';
   String get website => _('الموقع', 'Web');
@@ -154,6 +173,53 @@ class ThermalReceiptRenderer {
             bold: true, size: 12),
         ...renderFooter(customer: true),
       ]);
+
+  /// End-of-shift count (جرد) on the cashier printer.
+  Future<pw.Document> renderShiftReport(ShiftReportData r, {int? countedCash}) {
+    final t = r.totals;
+    List<pw.Widget> orders(String title, List<ShiftOrderLine> list, {bool method = false}) => [
+          renderSeparator(solid: true),
+          _text('$title (${list.length})', _s(11), bold: true),
+          if (list.isEmpty) _text(labels.none, _s(9)),
+          for (final o in list)
+            _kv('#${o.orderNumber}  ${o.label}',
+                '${method ? '${labels.method(o.method)}  ' : ''}${formatAmount(o.amount)}',
+                size: 9),
+        ];
+    return _page([
+      ...renderRestaurantHeader(customer: false),
+      _banner(labels.shiftReport, size: 15),
+      if (r.shift.scheduleName.isNotEmpty) _center(r.shift.scheduleName, _s(12), bold: true),
+      _kv(labels.cashier, r.employeeName, size: 9),
+      _kv(labels.from, '${_date(r.shift.startedAt)} ${_time(r.shift.startedAt)}', size: 9),
+      _kv(labels.to, '${_date(r.until)} ${_time(r.until)}', size: 9),
+      renderSeparator(solid: true),
+      _kv(labels.ordersCount, '${t.paidOrders}', bold: true),
+      _kv(labels.total, formatAmount(t.totalSales), bold: true, size: 13),
+      _kv(labels.cashSales, formatAmount(t.cashSales)),
+      _kv(labels.cardSales, formatAmount(t.cardSales)),
+      _kv(labels.discount, formatAmount(t.discounts)),
+      _kv(labels.deliveryFee, formatAmount(t.deliveryFees)),
+      ...orders(labels.paidOrders, r.paid, method: true),
+      ...orders(labels.carriedOver, r.carriedOver),
+      ...orders(labels.cancelledOrders, r.cancelled),
+      renderSeparator(solid: true),
+      _text(labels.itemsSold, _s(11), bold: true),
+      if (r.itemsSold.isEmpty) _text(labels.none, _s(9)),
+      for (final e in r.itemsSold.entries) _kv(e.key, '${e.value}', size: 9),
+      renderSeparator(solid: true),
+      _text(labels.cashDrawer, _s(11), bold: true),
+      _kv(labels.openingCash, formatAmount(t.openingCash)),
+      _kv(labels.cashSales, formatAmount(t.cashSales)),
+      _kv(labels.expenses, '-${formatAmount(t.expenses)}'),
+      _kv(labels.expected, formatAmount(t.expectedCash), bold: true),
+      if (countedCash != null) ...[
+        _kv(labels.counted, formatAmount(countedCash), bold: true),
+        _kv(labels.difference, formatAmount(countedCash - t.expectedCash), bold: true),
+      ],
+      ...renderFooter(customer: false),
+    ]);
+  }
 
   Future<pw.Document> renderKitchenTicket(TicketData d) => _station(d, labels.kitchen);
 

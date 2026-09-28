@@ -55,6 +55,7 @@ const _indexes = [
     Customers,
     CustomerPhones,
     CustomerAddresses,
+    ShiftSchedules,
   ],
   daos: [
     CategoriesDao,
@@ -74,13 +75,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seed(this);
+          await _seedShiftSchedules(this);
         },
         beforeOpen: (details) async {
           for (final sql in _indexes) {
@@ -118,6 +120,13 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(customerPhones);
             await m.createTable(customerAddresses);
             await _backfillCustomers(this);
+          }
+          if (from < 7) {
+            await m.createTable(shiftSchedules);
+            await m.addColumn(shifts, shifts.scheduleId);
+            await m.addColumn(shifts, shifts.scheduleName);
+            await m.addColumn(shifts, shifts.plannedEnd);
+            await _seedShiftSchedules(this);
           }
         },
       );
@@ -289,5 +298,23 @@ Future<void> _backfillCustomers(AppDatabase db) async {
     await db.customersDao.addAddress(id, r.read<String>('customer_address'));
     await db.customStatement(
         'UPDATE orders SET customer_id = ? WHERE id = ?', [id, r.read<String>('id')]);
+  }
+}
+
+/// Default daily slots handing over to each other; editable in the admin panel.
+Future<void> _seedShiftSchedules(AppDatabase db) async {
+  if ((await db.employeesDao.getSchedules()).isNotEmpty) return;
+  for (final (i, name, start, end) in [
+    (0, 'الوردية الصباحية', 8 * 60, 16 * 60),
+    (1, 'الوردية المسائية', 16 * 60, 0),
+    (2, 'الوردية الليلية', 0, 8 * 60),
+  ]) {
+    await db.employeesDao.saveSchedule(ShiftSchedulesCompanion.insert(
+      id: _uuid.v4(),
+      name: name,
+      startMinute: start,
+      endMinute: end,
+      displayOrder: Value(i),
+    ));
   }
 }

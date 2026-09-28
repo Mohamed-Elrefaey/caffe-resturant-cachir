@@ -7,6 +7,7 @@ import 'core/keyboard/keyboard_navigation.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/toast_theme.dart';
+import 'features/shifts/presentation/shift_watcher.dart';
 import 'routing/app_router.dart';
 
 void main() async {
@@ -58,7 +59,11 @@ class CafePosApp extends ConsumerWidget {
               child: KeyboardNavigation(
                 navigator: () =>
                     router.routerDelegate.navigatorKey.currentState,
-                child: Focus(autofocus: true, child: child!),
+                child: ShiftWatcher(
+                  navigator: () =>
+                      router.routerDelegate.navigatorKey.currentState,
+                  child: Focus(autofocus: true, child: child!),
+                ),
               ),
             ),
           ),

@@ -7,8 +7,17 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 
 const _v4Tables = {'order_batches', 'order_batch_items', 'print_jobs', 'audit_logs'};
 
+/// Removes exactly what schema 7 added (shift schedules).
+void _stripV7(sql.Database raw) {
+  raw.execute('DROP TABLE shift_schedules');
+  raw.execute('ALTER TABLE shifts DROP COLUMN schedule_id');
+  raw.execute('ALTER TABLE shifts DROP COLUMN schedule_name');
+  raw.execute('ALTER TABLE shifts DROP COLUMN planned_end');
+}
+
 /// Removes exactly what schema 6 added (customers + delivery fee).
 void _stripV6(sql.Database raw) {
+  _stripV7(raw);
   raw.execute('DROP INDEX IF EXISTS ix_orders_customer');
   raw.execute('DROP INDEX IF EXISTS ix_customer_addresses_customer');
   for (final t in ['customer_addresses', 'customer_phones', 'customers']) {
@@ -100,6 +109,18 @@ Future<File> _asV4(File source, Directory work) async {
   return f;
 }
 
+/// Real data at schema 6: upgrade with the app, remove only what v7 added.
+Future<File> _asV6(File source, Directory work) async {
+  final f = File('${work.path}/v6-${source.uri.pathSegments.last}');
+  await source.copy(f.path);
+  await _openWithApp(f);
+  final raw = sql.sqlite3.open(f.path);
+  _stripV7(raw);
+  raw.execute('PRAGMA user_version = 6');
+  raw.close();
+  return f;
+}
+
 /// Real data at schema 5: upgrade with the app, remove only what v6 added.
 Future<File> _asV5(File source, Directory work) async {
   final f = File('${work.path}/v5-${source.uri.pathSegments.last}');
@@ -118,7 +139,7 @@ Future<void> _verifyMigration(File source, Directory work) async {
 
   var raw = sql.sqlite3.open(f.path);
   final fromVersion = raw.select('PRAGMA user_version').first.values.first as int;
-  expect(fromVersion, lessThan(6), reason: 'fixture must be an old schema');
+  expect(fromVersion, lessThan(7), reason: 'fixture must be an old schema');
   final cols = _columns(raw);
   final before = _dump(raw, cols);
   final openOrders = raw
@@ -132,7 +153,9 @@ Future<void> _verifyMigration(File source, Directory work) async {
   await _openWithApp(f);
 
   raw = sql.sqlite3.open(f.path);
-  expect(raw.select('PRAGMA user_version').first.values.first, 6);
+  expect(raw.select('PRAGMA user_version').first.values.first, 7);
+  expect(raw.select('SELECT COUNT(*) AS n FROM shift_schedules').first['n'], 3,
+      reason: 'default shift slots seeded');
   final afterCols = _columns(raw);
   for (final MapEntry(key: t, value: c) in cols.entries) {
     expect(afterCols[t], containsAll(c), reason: 'no table/column dropped from $t');
@@ -162,7 +185,7 @@ Future<void> _verifyMigration(File source, Directory work) async {
   expect(raw.select('SELECT COUNT(*) AS n FROM orders WHERE delivery_fee != 0').first['n'], 0);
   final fkProblems = raw.select('PRAGMA foreign_key_check');
   // ignore: avoid_print
-  print('${source.path}: v$fromVersion → v6, tables=${before.length}, '
+  print('${source.path}: v$fromVersion → v7, tables=${before.length}, '
       'rows=${before.values.fold<int>(0, (s, l) => s + l.length)}, '
       'foreign_key_check violations=${fkProblems.length}');
   raw.close();
@@ -227,6 +250,9 @@ void main() {
     });
     test('real data at schema 5 migrates to 6 without data loss: $path', () async {
       await _verifyMigration(await _asV5(File(path), work), work);
+    });
+    test('real data at schema 6 migrates to 7 without data loss: $path', () async {
+      await _verifyMigration(await _asV6(File(path), work), work);
     });
   }
 

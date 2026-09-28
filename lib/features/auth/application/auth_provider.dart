@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/dao_providers.dart';
 import '../../../core/database/daos/employees_dao.dart';
 import '../../../core/database/database.dart';
+import '../../shifts/shift_logic.dart';
+import '../../shifts/shift_providers.dart';
 import 'auth_state.dart';
 
 const _uuid = Uuid();
@@ -44,15 +46,19 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  Future<void> startShift(int openingCashPiastres) async {
+  Future<void> startShift(int openingCashPiastres, {ShiftSchedule? schedule}) async {
     final employee = state.employee;
     if (employee == null) return;
     final id = _uuid.v4();
+    final now = ref.read(clockProvider)();
     await _dao.startShift(ShiftsCompanion.insert(
       id: id,
       employeeId: employee.id,
-      startedAt: DateTime.now().toUtc(),
+      startedAt: now.toUtc(),
       openingCash: Value(openingCashPiastres),
+      scheduleId: Value(schedule?.id),
+      scheduleName: Value(schedule?.name ?? ''),
+      plannedEnd: Value(schedule == null ? null : plannedEndFor(schedule, now).toUtc()),
     ));
     final shift = await _dao.getActiveShift(employee.id);
     state = state.copyWith(shift: shift);
@@ -87,6 +93,12 @@ class AuthNotifier extends Notifier<AuthState> {
 
   void clearError() {
     state = state.copyWith(clearError: true);
+  }
+
+  /// Signs the current employee out without auto-login, so the next cashier
+  /// must enter their own PIN (shift handover).
+  void signOut() {
+    state = const AuthState();
   }
 
   void logout() {

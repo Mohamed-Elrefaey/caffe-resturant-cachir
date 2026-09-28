@@ -19,6 +19,7 @@ import '../../orders/presentation/orders_screen.dart';
 import '../../printers/presentation/print_jobs_screen.dart';
 import '../../printers/presentation/printers_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
+import '../../shifts/presentation/shift_schedules_screen.dart';
 import '../application/db_backup_service.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -127,6 +128,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         Icons.bar_chart_outlined,
         'التقارير',
         () => const ReportsScreen(),
+      ),
+      _AdminSection(
+        Icons.schedule_outlined,
+        'مواعيد الورديات',
+        () => const ShiftSchedulesScreen(),
       ),
       _AdminSection(
         Icons.badge_outlined,
