@@ -31,6 +31,8 @@ import '../../../core/utils/money.dart';
 
 import '../../auth/application/auth_provider.dart';
 
+import '../../auth/presentation/shift_button.dart';
+
 import '../application/order_workflow_service.dart';
 
 
@@ -318,6 +320,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   Future<void> _ensureOrder() async {
 
     if (_orderId != null) return;
+
+    if (ref.read(authProvider).shift == null) {
+      throw StateError('no open shift');
+    }
 
     setState(() => _loadingOrder = true);
 
@@ -913,6 +919,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   Widget build(BuildContext context) {
 
     final auth = ref.watch(authProvider);
+
+    if (auth.shift == null) return const _NoShiftView();
 
     final role = auth.employee?.role;
 
@@ -2699,6 +2707,34 @@ class _CustomerPickerDialogState extends State<_CustomerPickerDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
       ],
+    );
+  }
+}
+
+/// Shown instead of the POS when no shift is open: orders of any type
+/// (table, takeaway, delivery) can only be taken during a shift.
+class _NoShiftView extends ConsumerWidget {
+  const _NoShiftView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('نقطة البيع')),
+      body: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.lock_clock_outlined, size: 64, color: AppColors.gold),
+          const Gap(16),
+          Text('لا توجد وردية مفتوحة', style: Theme.of(context).textTheme.headlineSmall),
+          const Gap(8),
+          const Text('افتح وردية أولاً لتسجيل أي طلب (صالة أو تيك أواي أو دليفري).'),
+          const Gap(20),
+          FilledButton.icon(
+            icon: const Icon(Icons.play_circle_outline),
+            label: const Text('فتح وردية'),
+            onPressed: () => openShiftDialog(context, ref),
+          ),
+        ]),
+      ),
     );
   }
 }

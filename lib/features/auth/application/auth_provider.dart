@@ -18,21 +18,17 @@ class AuthNotifier extends Notifier<AuthState> {
 
   EmployeesDao get _dao => ref.read(employeesDaoProvider);
 
+  /// On startup: if a shift was left open (app closed mid-shift) continue it
+  /// with the employee who opened it. Otherwise sign in without a shift —
+  /// shifts are only opened explicitly.
   Future<void> _autoLogin() async {
-    final employee = await _dao.firstCashierOrAny();
+    final open = await _dao.latestOpenShift();
+    final employee = open != null
+        ? await _dao.getById(open.employeeId) ?? await _dao.firstCashierOrAny()
+        : await _dao.firstCashierOrAny();
     if (employee == null) return;
-    var shift = await _dao.getActiveShift(employee.id);
-    if (shift == null) {
-      final id = _uuid.v4();
-      await _dao.startShift(ShiftsCompanion.insert(
-        id: id,
-        employeeId: employee.id,
-        startedAt: DateTime.now().toUtc(),
-        openingCash: const Value(0),
-      ));
-      shift = await _dao.getActiveShift(employee.id);
-    }
-    state = AuthState(employee: employee, shift: shift);
+    if (state.employee != null) return; // someone logged in meanwhile
+    state = AuthState(employee: employee, shift: open?.employeeId == employee.id ? open : null);
   }
 
   Future<bool> loginWithPin(String pin) async {
@@ -41,7 +37,9 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(error: 'الرقم السري خاطئ', clearEmployee: true, clearShift: true);
       return false;
     }
-    final activeShift = await _dao.getActiveShift(employee.id);
+    // One branch, one drawer: join the open shift even if a colleague opened it.
+    final activeShift =
+        await _dao.getActiveShift(employee.id) ?? await _dao.latestOpenShift();
     state = AuthState(employee: employee, shift: activeShift);
     return true;
   }

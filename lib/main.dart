@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/keyboard/keyboard_navigation.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/toast_theme.dart';
 import 'routing/app_router.dart';
 
 void main() async {
@@ -32,26 +33,33 @@ class CafePosApp extends ConsumerWidget {
       locale: Locale(language),
       routerConfig: router,
       builder: (context, child) {
-        return Directionality(
-          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-          child: CallbackShortcuts(
-            bindings: {
-              const SingleActivator(LogicalKeyboardKey.f1): () =>
-                  router.go('/home/pos'),
-              const SingleActivator(LogicalKeyboardKey.f2): () =>
-                  router.go('/home/tables'),
-              const SingleActivator(LogicalKeyboardKey.f3): () =>
-                  router.go('/home/orders'),
-              const SingleActivator(LogicalKeyboardKey.f4): () =>
-                  router.go('/home/reports'),
-              const SingleActivator(LogicalKeyboardKey.escape): () {
-                final nav = router.routerDelegate.navigatorKey.currentState;
-                if (nav != null && nav.canPop()) nav.pop();
+        return Theme(
+          data: withCenteredToasts(
+            Theme.of(context),
+            MediaQuery.sizeOf(context),
+          ),
+          child: Directionality(
+            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+            child: CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.f1): () =>
+                    router.go('/home/pos'),
+                const SingleActivator(LogicalKeyboardKey.f2): () =>
+                    router.go('/home/tables'),
+                const SingleActivator(LogicalKeyboardKey.f3): () =>
+                    router.go('/home/orders'),
+                const SingleActivator(LogicalKeyboardKey.f4): () =>
+                    router.go('/home/reports'),
+                const SingleActivator(LogicalKeyboardKey.escape): () {
+                  final nav = router.routerDelegate.navigatorKey.currentState;
+                  if (nav != null && nav.canPop()) nav.pop();
+                },
               },
-            },
-            child: KeyboardNavigation(
-              navigator: () => router.routerDelegate.navigatorKey.currentState,
-              child: Focus(autofocus: true, child: child!),
+              child: KeyboardNavigation(
+                navigator: () =>
+                    router.routerDelegate.navigatorKey.currentState,
+                child: Focus(autofocus: true, child: child!),
+              ),
             ),
           ),
         );
@@ -59,4 +67,3 @@ class CafePosApp extends ConsumerWidget {
     );
   }
 }
-

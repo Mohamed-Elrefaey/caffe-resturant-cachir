@@ -52,9 +52,18 @@ class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixi
   Future<Shift?> getActiveShift(String employeeId) {
     return (select(shifts)
           ..where((t) => t.employeeId.equals(employeeId) & t.endedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+          ..limit(1))
         .getSingleOrNull();
   }
+
+  /// The most recent shift that was never closed (e.g. the app was closed
+  /// mid-shift), whoever opened it.
+  Future<Shift?> latestOpenShift() => (select(shifts)
+        ..where((t) => t.endedAt.isNull())
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+        ..limit(1))
+      .getSingleOrNull();
 
   Stream<List<Shift>> watchShiftsForEmployee(String employeeId) {
     return (select(shifts)

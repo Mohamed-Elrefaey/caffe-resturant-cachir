@@ -2,6 +2,7 @@ import 'package:cafe_pos/core/database/database.dart';
 import 'package:cafe_pos/core/database/database_provider.dart';
 import 'package:cafe_pos/core/utils/money.dart';
 import 'package:cafe_pos/core/keyboard/keyboard_navigation.dart';
+import 'package:cafe_pos/core/theme/toast_theme.dart';
 import 'package:cafe_pos/features/auth/application/auth_provider.dart';
 import 'package:cafe_pos/features/auth/presentation/shift_button.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
@@ -19,7 +20,8 @@ final _navKey = GlobalKey<NavigatorState>();
 
 /// Drives the real screens against an in-memory database, logged in as the
 /// seeded admin (PIN 0000).
-Future<(ProviderContainer, AppDatabase)> _pump(WidgetTester tester, Widget screen) async {
+Future<(ProviderContainer, AppDatabase)> _pump(WidgetTester tester, Widget screen,
+    {bool openShift = true}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1600, 1000);
@@ -28,13 +30,19 @@ Future<(ProviderContainer, AppDatabase)> _pump(WidgetTester tester, Widget scree
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   final container = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
   await _io(tester, container.read(authProvider.notifier).loginWithPin('0000'));
+  if (openShift && container.read(authProvider).shift == null) {
+    await _io(tester, container.read(authProvider.notifier).startShift(0));
+  }
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
       navigatorKey: _navKey,
-      builder: (context, child) => KeyboardNavigation(
-        navigator: () => _navKey.currentState,
-        child: child!,
+      builder: (context, child) => Theme(
+        data: withCenteredToasts(Theme.of(context), MediaQuery.sizeOf(context)),
+        child: KeyboardNavigation(
+          navigator: () => _navKey.currentState,
+          child: child!,
+        ),
       ),
       home: Directionality(textDirection: TextDirection.rtl, child: screen),
     ),
@@ -207,6 +215,11 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _settle(tester);
     expect(find.text('تم حفظ الإعدادات'), findsOneWidget);
+    // Notifications appear as a toast in the middle of the screen.
+    final card = tester.getRect(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
+    expect((card.center.dy - 500).abs(), lessThan(60), reason: 'vertically centered');
+    expect((card.center.dx - 800).abs(), lessThan(5), reason: 'horizontally centered');
+    expect(card.width, lessThanOrEqualTo(460));
     await _dispose(tester, c, db);
   });
 
@@ -225,6 +238,7 @@ void main() {
     final (c, db) = await _pump(
       tester,
       const Scaffold(appBar: _ShiftBar()),
+      openShift: false,
     );
     // The app's startup auto-login (cashier) may finish after ours; log in again.
     await _io(tester, c.read(authProvider.notifier).loginWithPin('0000'));
@@ -293,6 +307,58 @@ void main() {
     expect(text('اسم العميل'), 'Sara');
     expect(text('العنوان بالكامل'), 'Sara address');
     await _dispose(tester, c, db);
+  });
+  testWidgets('no open shift: the order screen is blocked until a shift is opened',
+      (tester) async {
+    final (c, db) =
+        await _pump(tester, const PosScreen(mode: PosMode.takeaway), openShift: false);
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('0000'));
+    await _settle(tester);
+    expect(find.text('لا توجد وردية مفتوحة'), findsOneWidget);
+    expect(find.text('ابحث عن صنف...'), findsNothing);
+
+    await tester.tap(find.text('فتح وردية'));
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text('لا توجد وردية مفتوحة'), findsNothing);
+    expect(find.text('ابحث عن صنف...'), findsOneWidget);
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('restart: an open shift is resumed with the employee who opened it',
+      (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final admin = await _io(tester, db.employeesDao.getByPin('0000'));
+    await _io(
+        tester,
+        db.employeesDao.startShift(ShiftsCompanion.insert(
+          id: 'open-shift',
+          employeeId: admin!.id,
+          startedAt: DateTime.now().toUtc(),
+          openingCash: const Value(30000),
+        )));
+
+    // "Restart": a fresh container runs the startup auto-login.
+    final c = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
+    c.read(authProvider);
+    for (var i = 0; i < 50 && c.read(authProvider).employee == null; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(c.read(authProvider).employee!.id, admin.id);
+    expect(c.read(authProvider).shift!.id, 'open-shift');
+    expect(c.read(authProvider).shift!.openingCash, 30000);
+
+    // A colleague logging in joins the same shift.
+    await _io(tester, c.read(authProvider.notifier).loginWithPin('1234'));
+    expect(c.read(authProvider).shift!.id, 'open-shift');
+
+    // No new shift was created automatically.
+    final all = await _io(tester, db.select(db.shifts).get());
+    expect(all.length, 1);
+    c.dispose();
+    await _io(tester, db.close());
   });}
 
 class _ShiftBar extends StatelessWidget implements PreferredSizeWidget {
