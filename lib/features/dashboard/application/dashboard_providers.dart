@@ -40,3 +40,20 @@ final totalTablesCountProvider = StreamProvider<int>((ref) {
   final dao = ref.watch(sectionsTablesDaoProvider);
   return dao.watchAllTables().map((tables) => tables.length);
 });
+
+/// Average value of today's paid orders (piastres).
+final todayAverageOrderProvider = StreamProvider<int>((ref) {
+  final dao = ref.watch(ordersDaoProvider);
+  return dao.watchAllOrders().map((orders) {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day).toUtc();
+    final end = start.add(const Duration(days: 1));
+    final paid = orders.where((o) =>
+        o.status == OrderStatus.paid &&
+        o.paidAt != null &&
+        !o.paidAt!.isBefore(start) &&
+        o.paidAt!.isBefore(end));
+    final count = paid.length;
+    return count == 0 ? 0 : paid.fold<int>(0, (s, o) => s + o.totalAmount) ~/ count;
+  });
+});
