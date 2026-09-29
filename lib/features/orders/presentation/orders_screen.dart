@@ -168,11 +168,11 @@ class _OrderCard extends ConsumerWidget {
         subtitle: Text(
           'الجرسون: ${waiterAsync.value ?? '...'} · منذ ${elapsed.inMinutes} د',
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(formatMoney(order.totalAmount), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(width: 8),
             Chip(
               label: Text(_statusLabel(order.status), style: const TextStyle(fontSize: 10)),
               backgroundColor: _statusColor(order.status).withValues(alpha: 0.18),

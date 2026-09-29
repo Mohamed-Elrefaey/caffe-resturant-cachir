@@ -86,5 +86,5 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   return true;
 }
 
-/// Label for the running shift, e.g. "الوردية الصباحية (8:00 ص ← 4:00 م)".
+/// Label for the running shift, e.g. "الوردية الصباحية".
 String shiftTitle(Shift s) => s.scheduleName.isEmpty ? 'الوردية' : s.scheduleName;

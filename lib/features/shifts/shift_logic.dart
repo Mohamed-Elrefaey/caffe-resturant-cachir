@@ -52,4 +52,4 @@ String formatMinute(int minute) {
 }
 
 String scheduleLabel(ShiftSchedule s) =>
-    '${s.name} (${formatMinute(s.startMinute)} ← ${formatMinute(s.endMinute)})';
+    '${s.name} (من ${formatMinute(s.startMinute)} إلى ${formatMinute(s.endMinute)})';

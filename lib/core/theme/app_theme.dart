@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
+const _font = 'NotoSansArabic';
+
 class AppTheme {
   AppTheme._();
 
@@ -46,7 +48,7 @@ class AppTheme {
       scaffoldBackgroundColor: scaffoldBg,
       canvasColor: scaffoldBg,
       cardColor: cardColor,
-      fontFamily: 'NotoSansArabic',
+      fontFamily: _font,
       textTheme: Typography.material2021(platform: TargetPlatform.windows)
           .black
           .apply(bodyColor: textColor, displayColor: textColor),
@@ -68,7 +70,7 @@ class AppTheme {
           foregroundColor: colorScheme.onPrimary,
           minimumSize: const Size(64, minTapHeight),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -107,17 +109,17 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: isDark ? AppColors.charcoalLighter : AppColors.lightBg,
-        labelStyle: TextStyle(color: textColor),
+        labelStyle: TextStyle(fontFamily: _font, color: textColor),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: cardColor,
         selectedIconTheme: const IconThemeData(color: AppColors.gold),
-        selectedLabelTextStyle: const TextStyle(color: AppColors.gold),
+        selectedLabelTextStyle: const TextStyle(fontFamily: _font, color: AppColors.gold),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: cardColor,
-        contentTextStyle: TextStyle(color: textColor),
+        contentTextStyle: TextStyle(fontFamily: _font, color: textColor),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
         behavior: SnackBarBehavior.floating,
       ),

@@ -2542,7 +2542,7 @@ class _CartItemTile extends StatelessWidget {
               Text(
                 item.quantity > item.sentQuantity
                     ? 'مطلوب ${item.quantity} • أُرسل ${item.sentQuantity} • متبقي ${item.quantity - item.sentQuantity}'
-                    : '✓ أُرسل للمطبخ (${item.sentQuantity})',
+                    : 'أُرسل للمطبخ بالكامل (${item.sentQuantity})',
                 style: TextStyle(
                   fontSize: 11,
                   color: item.quantity > item.sentQuantity ? Colors.orange : Colors.green,
@@ -2765,7 +2765,7 @@ class _ShiftOverView extends ConsumerWidget {
           const Text('اعمل جرد الوردية وسلّمها للوردية التالية قبل تسجيل طلبات جديدة.'),
           const Gap(20),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
             icon: const Icon(Icons.fact_check_outlined),
             label: const Text('جرد وإنهاء الوردية'),
             onPressed: () => endShiftDialog(context, ref),

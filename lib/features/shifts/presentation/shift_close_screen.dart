@@ -152,7 +152,7 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
                     ),
                     const Spacer(),
                     FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
                       icon: const Icon(Icons.print_outlined),
                       label: const Text('طباعة الجرد وإنهاء الوردية'),
                       onPressed: _closing ? null : () => _close(r),

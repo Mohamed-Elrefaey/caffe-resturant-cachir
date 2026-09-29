@@ -130,15 +130,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                     leading: const CircleAvatar(child: Icon(Icons.person)),
                     title: Text(c.customer.name),
                     subtitle: Text(c.phones.isEmpty ? 'بدون رقم' : c.phones.join('  •  ')),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('${c.ordersCount} طلب'),
-                        Text(formatMoney(c.totalSpent),
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                    ),
+                    trailing: Text('${c.ordersCount} طلب  •  ${formatMoney(c.totalSpent)}'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => CustomerDetailScreen(customerId: c.customer.id))),
                   );
@@ -339,11 +331,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                 subtitle: Text(
                     '${_date(o.createdAt)}${o.customerAddress.isNotEmpty ? '\n${o.customerAddress}' : ''}'),
                 isThreeLine: o.customerAddress.isNotEmpty,
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [Text(formatMoney(o.totalAmount)), Text(_statusLabel(o.status))],
-                ),
+                trailing: Text('${formatMoney(o.totalAmount)}  •  ${_statusLabel(o.status)}'),
                 onTap: () => _showOrder(context, ref, o),
               ),
           ],

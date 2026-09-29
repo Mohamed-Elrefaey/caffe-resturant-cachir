@@ -11,13 +11,13 @@ import 'package:cafe_pos/core/settings/app_settings.dart';
 import 'package:cafe_pos/core/theme/app_theme.dart';
 import 'package:cafe_pos/features/auth/application/auth_provider.dart';
 import 'package:cafe_pos/features/auth/presentation/login_screen.dart';
-import 'package:cafe_pos/features/auth/presentation/shift_button.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
 import 'package:cafe_pos/features/dashboard/presentation/home_dashboard.dart';
 import 'package:cafe_pos/features/orders/application/order_workflow_service.dart';
 import 'package:cafe_pos/features/orders/presentation/orders_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
+import 'package:cafe_pos/features/shifts/presentation/shift_close_screen.dart';
 import 'package:cafe_pos/features/tables/presentation/floor_plan_screen.dart';
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -26,6 +26,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -35,9 +36,14 @@ final _boundary = GlobalKey();
 const _uuid = Uuid();
 
 Future<void> _loadFonts() async {
-  final arabic = FontLoader('NotoSansArabic')
-    ..addFont(rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'));
-  await arabic.load();
+  // The theme asks for NotoSansArabic, some widgets fall back to the platform
+  // font, and tests default to "FlutterTest" — map them all to the real font.
+  for (final family in ['NotoSansArabic', 'FlutterTest', 'Segoe UI', 'Roboto']) {
+    final loader = FontLoader(family)
+      ..addFont(rootBundle.load('assets/fonts/print/NotoSansArabic-Regular-static.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/print/NotoSansArabic-Bold-static.ttf'));
+    await loader.load();
+  }
   final root = Platform.environment['FLUTTER_ROOT'] ?? r'C:\flutter\src\flutter';
   final icons = File('$root/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
   final iconLoader = FontLoader('MaterialIcons')
@@ -71,9 +77,13 @@ Future<void> _show(WidgetTester tester, ProviderContainer c, Widget screen) asyn
     child: RepaintBoundary(
       key: _boundary,
       child: MaterialApp(
+        key: UniqueKey(),
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
-        home: Directionality(textDirection: TextDirection.rtl, child: screen),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: KeyedSubtree(key: UniqueKey(), child: screen),
+        ),
       ),
     ),
   ));
@@ -95,6 +105,7 @@ void main() {
   testWidgets('manual screenshots', (tester) async {
     _out.createSync(recursive: true);
     await tester.runAsync(_loadFonts);
+    await tester.runAsync(() => initializeDateFormatting('ar'));
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     SharedPreferences.setMockInitialValues({
       'settings.businessName': 'Caffe & Resturant',
@@ -145,7 +156,8 @@ void main() {
     await _io(tester, c.read(authProvider.notifier).loginWithPin('1234'));
     final cashier = c.read(authProvider).employee!;
     if (c.read(authProvider).shift == null) {
-      await _io(tester, c.read(authProvider.notifier).startShift(50000));
+      final slots = await _io(tester, db.employeesDao.getSchedules());
+      await _io(tester, c.read(authProvider.notifier).startShift(50000, schedule: slots.first));
     }
 
     final products = await _io(tester, db.select(db.products).get());
@@ -262,10 +274,23 @@ void main() {
     await _settle(tester);
     await _shot(tester, '13_admin_collapsed');
 
-    await _show(tester, c, const Scaffold(appBar: _Bar()));
-    await tester.tap(find.text('إنهاء الوردية'));
+    await tester.tap(find.byTooltip('تكبير القائمة'));
     await _settle(tester);
-    await _shot(tester, '14_end_shift');
+    await tester.tap(find.widgetWithText(ListTile, 'مواعيد الورديات'));
+    await _settle(tester);
+    await _shot(tester, '14_shift_schedules');
+
+    await _show(tester, c, const ShiftCloseScreen());
+    await _shot(tester, '15_shift_count');
+
+    await _io(tester, c.read(authProvider.notifier).endShift(50000));
+    await _show(tester, c, const PosScreen(mode: PosMode.takeaway));
+    await _shot(tester, '16_no_shift');
+    await tester.tap(find.text('فتح وردية'));
+    await _settle(tester);
+    await _shot(tester, '17_open_shift');
+    await tester.tap(find.text('إلغاء'));
+    await _settle(tester);
 
     await _io(tester, () async {
       c.read(authProvider.notifier).logout();
@@ -277,13 +302,4 @@ void main() {
     c.dispose();
     await _io(tester, db.close());
   }, skip: !_enabled);
-}
-
-class _Bar extends StatelessWidget implements PreferredSizeWidget {
-  const _Bar();
-  @override
-  Size get preferredSize => const Size.fromHeight(56);
-  @override
-  Widget build(BuildContext context) =>
-      AppBar(title: const Text('الشاشة الرئيسية'), actions: const [ShiftButton()]);
 }
