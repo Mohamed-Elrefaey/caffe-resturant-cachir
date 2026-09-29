@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cafe_pos/core/database/database.dart';
 import 'package:cafe_pos/core/database/tables.dart';
 import 'package:cafe_pos/features/orders/application/order_workflow_service.dart';
+import 'package:cafe_pos/features/orders/application/orders_list_providers.dart';
 import 'package:cafe_pos/features/printing/thermal_receipt_renderer.dart';
 import 'package:cafe_pos/features/shifts/shift_logic.dart';
 import 'package:cafe_pos/features/shifts/shift_providers.dart';
@@ -133,5 +134,34 @@ void main() {
     final doc = await env.service.renderJob(job, fonts: await ThermalFonts.load());
     Directory('build/receipt_previews').createSync(recursive: true);
     File('build/receipt_previews/shift_report_80mm.pdf').writeAsBytesSync(await doc.save());
+  });
+
+  test('orders grouped by shift: paid where paid, cancelled where created, open in running shift',
+      () {
+    DateTime t(int h) => DateTime.utc(2026, 9, 28, h);
+    Shift shift(String id, int from, int? to) => Shift(
+        id: id, employeeId: 'e', startedAt: t(from), endedAt: to == null ? null : t(to),
+        openingCash: 0, totalSales: 0, scheduleName: id);
+    Order order(String id, OrderStatus status, int created, {int? paid}) => Order(
+        id: id, employeeId: 'e', type: OrderType.dineIn, status: status, createdAt: t(created),
+        paidAt: paid == null ? null : t(paid), totalAmount: 100, discount: 0,
+        discountType: DiscountType.fixed, tax: 0, customerName: '', customerPhone: '',
+        customerAddress: '', notes: '', orderNumber: 0, deliveryFee: 0);
+    final shifts = [shift('morning', 8, 16), shift('evening', 16, null)];
+    final groups = groupOrdersByShift(shifts, [
+      order('paid-morning', OrderStatus.paid, 9, paid: 10),
+      order('carried-paid-evening', OrderStatus.paid, 15, paid: 17),
+      order('cancelled-morning', OrderStatus.cancelled, 11),
+      order('open-from-morning', OrderStatus.inKitchen, 12),
+      order('before-shifts', OrderStatus.paid, 6, paid: 7),
+    ]);
+    Map<String?, List<String>> ids = {
+      for (final g in groups) g.shift?.id: [for (final o in g.orders) o.id]
+    };
+    expect(groups.first.shift!.id, 'evening', reason: 'newest first');
+    expect(ids['evening'], unorderedEquals(['carried-paid-evening', 'open-from-morning']));
+    expect(ids['morning'], unorderedEquals(['paid-morning', 'cancelled-morning']));
+    expect(ids[null], ['before-shifts']);
+    expect(groups.first.paidTotal, 100);
   });
 }

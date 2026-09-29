@@ -836,7 +836,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       return;
     }
     if (r.failed > 0) {
-      _snack('⚠ تم الإرسال لكن فشلت طباعة ${r.failed} تذكرة — أعد المحاولة من سجل الطباعة',
+      _snack('⚠ تم الإرسال لكن فشلت طباعة ${r.failed} تذكرة — تأكد من توصيل الطابعة',
           error: true);
     } else {
       _snack('✅ تم إرسال ${r.batch!.batchNumber == 1 ? 'الطلب' : 'الإضافة'} للمطبخ');
@@ -911,7 +911,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final failed = (r.sent?.failed ?? 0) + (r.receiptPrinted ? 0 : 1);
     _snack(
       failed > 0
-          ? '⚠ تم الدفع لكن فشلت طباعة $failed — أعد المحاولة من سجل الطباعة'
+          ? '⚠ تم الدفع لكن فشلت طباعة $failed — تأكد من توصيل الطابعة'
           : '✅ تم الدفع وطباعة الفاتورة',
       error: failed > 0,
     );

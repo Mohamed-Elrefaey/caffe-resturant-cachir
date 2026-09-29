@@ -17,7 +17,6 @@ import '../../employees/presentation/employees_screen.dart';
 import '../../expenses/presentation/expenses_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
-import '../../printers/presentation/print_jobs_screen.dart';
 import '../../printers/presentation/printers_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../shifts/presentation/shift_schedules_screen.dart';
@@ -154,16 +153,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         Icons.receipt_long_outlined,
         'الطلبات',
         () => const OrdersScreen(),
-      ),
-      _AdminSection(
-        Icons.print_disabled_outlined,
-        'سجل الطباعة',
-        () => const PrintJobsScreen(),
-      ),
-      _AdminSection(
-        Icons.history,
-        'سجل العمليات',
-        () => const AuditLogScreen(),
       ),
     ];
 

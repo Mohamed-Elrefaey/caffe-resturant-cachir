@@ -205,7 +205,7 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
       builder: (context) => AlertDialog(
         title: const Text('تسليم الوردية'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(printed ? 'تم إنهاء الوردية وطباعة الجرد.' : 'تم إنهاء الوردية — فشلت طباعة الجرد (أعدها من سجل الطباعة).'),
+          Text(printed ? 'تم إنهاء الوردية وطباعة الجرد.' : 'تم إنهاء الوردية — فشلت طباعة الجرد (تأكد من توصيل طابعة الكاشير).'),
           const Gap(8),
           if (next != null) Text('الوردية التالية: ${scheduleLabel(next)}'),
           Text('الرصيد المُسلَّم في الدرج: ${formatMoney(counted)}'),

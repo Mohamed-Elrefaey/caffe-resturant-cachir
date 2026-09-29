@@ -261,13 +261,9 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'الطابعات'));
     await _settle(tester);
     await _shot(tester, '09_admin_printers');
-    await tester.tap(find.widgetWithText(ListTile, 'سجل الطباعة'));
-    await _settle(tester);
-    await _shot(tester, '10_print_log');
-    await tester.tap(find.widgetWithText(ListTile, 'سجل العمليات'));
-    await _settle(tester);
-    await _shot(tester, '11_audit_log');
     await tester.tap(find.widgetWithText(ListTile, 'القائمة والأصناف'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(Tab, 'المنتجات'));
     await _settle(tester);
     await _shot(tester, '12_menu');
     await tester.tap(find.byTooltip('تصغير القائمة'));

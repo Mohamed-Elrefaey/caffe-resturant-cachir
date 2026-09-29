@@ -101,6 +101,9 @@ class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixi
         .watch();
   }
 
+  Stream<List<Shift>> watchAllShifts() =>
+      (select(shifts)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
+
   Future<int> startShift(ShiftsCompanion entry) => into(shifts).insert(entry);
 
   Future<bool> endShift(ShiftsCompanion entry) async {

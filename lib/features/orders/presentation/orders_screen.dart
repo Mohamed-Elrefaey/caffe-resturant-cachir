@@ -1,4 +1,4 @@
-﻿import 'package:drift/drift.dart' hide Column;
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -13,14 +13,6 @@ import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/pin_confirm_dialog.dart';
 import '../application/orders_list_providers.dart';
 import 'pos_screen.dart';
-
-const _tabs = [
-  OrderStatus.open,
-  OrderStatus.inKitchen,
-  OrderStatus.ready,
-  OrderStatus.paid,
-  OrderStatus.cancelled,
-];
 
 String _statusLabel(OrderStatus s) {
   switch (s) {
@@ -64,76 +56,123 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: _tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('إدارة الطلبات'),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_forward),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          bottom: TabBar(
-            isScrollable: true,
-            tabs: [for (final s in _tabs) Tab(text: _statusLabel(s))],
-          ),
+    final shifts = ref.watch(allShiftsProvider).value ?? const <Shift>[];
+    final ordersAsync = ref.watch(allOrdersProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الطلبات حسب الورديات'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_forward),
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'ابحث برقم الطلب أو اسم العميل...',
-                  prefixIcon: Icon(Icons.search),
-                ),
-                onChanged: (v) => setState(() => _search = v.trim()),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'ابحث برقم الطلب أو اسم العميل...',
+                prefixIcon: Icon(Icons.search),
               ),
+              onChanged: (v) => setState(() => _search = v.trim()),
             ),
-            Expanded(
-              child: TabBarView(
-                children: [for (final s in _tabs) _OrdersList(status: s, search: _search)],
-              ),
+          ),
+          Expanded(
+            child: ordersAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('خطأ: $e')),
+              data: (orders) {
+                final q = _search.toLowerCase();
+                final filtered = q.isEmpty
+                    ? orders
+                    : orders
+                          .where(
+                            (o) =>
+                                o.orderNumber.toString().contains(q) ||
+                                o.customerName.toLowerCase().contains(q),
+                          )
+                          .toList();
+                final groups = groupOrdersByShift(
+                  shifts,
+                  filtered,
+                ).where((g) => q.isEmpty || g.orders.isNotEmpty).toList();
+                if (groups.isEmpty) {
+                  return const Center(child: Text('لا توجد طلبات'));
+                }
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  children: [
+                    for (final (i, g) in groups.indexed)
+                      _ShiftGroup(group: g, expanded: i == 0 || q.isNotEmpty),
+                  ],
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _OrdersList extends ConsumerWidget {
-  const _OrdersList({required this.status, required this.search});
+String _clock(DateTime d) {
+  final l = d.toLocal();
+  final h = l.hour % 12 == 0 ? 12 : l.hour % 12;
+  return '${l.day}/${l.month}  $h:${l.minute.toString().padLeft(2, '0')} ${l.hour < 12 ? 'ص' : 'م'}';
+}
 
-  final OrderStatus status;
-  final String search;
+/// One shift with every order that belongs to it.
+class _ShiftGroup extends ConsumerWidget {
+  const _ShiftGroup({required this.group, required this.expanded});
+
+  final ShiftOrders group;
+  final bool expanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ordersAsync = ref.watch(ordersByStatusProvider(status));
-
-    return ordersAsync.when(
-      data: (orders) {
-        final filtered = search.isEmpty
-            ? orders
-            : orders
-                .where((o) =>
-                    o.orderNumber.toString().contains(search) ||
-                    o.customerName.toLowerCase().contains(search.toLowerCase()))
-                .toList();
-
-        if (filtered.isEmpty) {
-          return const Center(child: Text('لا توجد طلبات'));
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(12),
-          itemCount: filtered.length,
-          itemBuilder: (context, i) => _OrderCard(order: filtered[i]),
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('خطأ: $e')),
+    final s = group.shift;
+    final running = s != null && s.endedAt == null;
+    final cashier = s == null
+        ? null
+        : ref.watch(employeeNameProvider(s.employeeId)).value;
+    final title = s == null
+        ? 'طلبات خارج الورديات'
+        : [
+            s.scheduleName.isEmpty ? 'وردية' : s.scheduleName,
+            if (cashier != null && cashier.isNotEmpty) cashier,
+          ].join(' • ');
+    final period = s == null
+        ? ''
+        : 'من ${_clock(s.startedAt)} ${s.endedAt == null ? '— جارية' : 'إلى ${_clock(s.endedAt!)}'}';
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: expanded,
+        shape: const Border(),
+        leading: Icon(
+          running ? Icons.play_circle_fill : Icons.history,
+          color: running ? AppColors.success : null,
+        ),
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(
+          [
+            if (period.isNotEmpty) period,
+            '${group.orders.length} طلب',
+            'مبيعات ${formatMoney(group.paidTotal)}',
+          ].join('  •  '),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        children: group.orders.isEmpty
+            ? const [
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('لا توجد طلبات في هذه الوردية'),
+                ),
+              ]
+            : [for (final o in group.orders) _OrderCard(order: o)],
+      ),
     );
   }
 }
@@ -146,13 +185,15 @@ class _OrderCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final waiterAsync = ref.watch(employeeNameProvider(order.employeeId));
-    final tableAsync = order.tableId != null ? ref.watch(tableNameProvider(order.tableId!)) : null;
+    final tableAsync = order.tableId != null
+        ? ref.watch(tableNameProvider(order.tableId!))
+        : null;
 
     final label = order.type == OrderType.dineIn
         ? (tableAsync?.value ?? '...')
         : (order.type == OrderType.delivery
-            ? 'دليفري${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}'
-            : 'تيك أواي${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}');
+              ? 'دليفري${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}'
+              : 'تيك أواي${order.customerName.isNotEmpty ? ' - ${order.customerName}' : ''}');
 
     final elapsed = DateTime.now().difference(order.createdAt.toLocal());
 
@@ -162,7 +203,10 @@ class _OrderCard extends ConsumerWidget {
         onTap: () => _showDetails(context, ref),
         leading: CircleAvatar(
           backgroundColor: _statusColor(order.status).withValues(alpha: 0.18),
-          child: Text('#${order.orderNumber}', style: const TextStyle(fontSize: 11)),
+          child: Text(
+            '#${order.orderNumber}',
+            style: const TextStyle(fontSize: 11),
+          ),
         ),
         title: Text(label),
         subtitle: Text(
@@ -171,11 +215,19 @@ class _OrderCard extends ConsumerWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(formatMoney(order.totalAmount), style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              formatMoney(order.totalAmount),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(width: 8),
             Chip(
-              label: Text(_statusLabel(order.status), style: const TextStyle(fontSize: 10)),
-              backgroundColor: _statusColor(order.status).withValues(alpha: 0.18),
+              label: Text(
+                _statusLabel(order.status),
+                style: const TextStyle(fontSize: 10),
+              ),
+              backgroundColor: _statusColor(
+                order.status,
+              ).withValues(alpha: 0.18),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
             ),
@@ -192,7 +244,8 @@ class _OrderCard extends ConsumerWidget {
     if (!context.mounted) return;
     await showDialog(
       context: context,
-      builder: (context) => _OrderDetailsDialog(order: full.order, items: full.items),
+      builder: (context) =>
+          _OrderDetailsDialog(order: full.order, items: full.items),
     );
   }
 }
@@ -207,8 +260,13 @@ class _OrderDetailsDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     final role = auth.employee?.role;
-    final canManage = role == EmployeeRole.admin || role == EmployeeRole.manager || role == EmployeeRole.cashier;
-    final canVoid = order.status != OrderStatus.paid && order.status != OrderStatus.cancelled;
+    final canManage =
+        role == EmployeeRole.admin ||
+        role == EmployeeRole.manager ||
+        role == EmployeeRole.cashier;
+    final canVoid =
+        order.status != OrderStatus.paid &&
+        order.status != OrderStatus.cancelled;
     final canReopen = canVoid;
 
     return AlertDialog(
@@ -220,44 +278,64 @@ class _OrderDetailsDialog extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (order.customerName.isNotEmpty) Text('العميل: ${order.customerName}'),
-              if (order.customerPhone.isNotEmpty) Text('الهاتف: ${order.customerPhone}'),
+              if (order.customerName.isNotEmpty)
+                Text('العميل: ${order.customerName}'),
+              if (order.customerPhone.isNotEmpty)
+                Text('الهاتف: ${order.customerPhone}'),
               const Divider(),
               for (final entry in items) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text('${entry.item.quantity} × ${entry.item.name}')),
+                    Expanded(
+                      child: Text(
+                        '${entry.item.quantity} × ${entry.item.name}',
+                      ),
+                    ),
                     Text(formatMoney(entry.item.price * entry.item.quantity)),
                   ],
                 ),
                 for (final m in entry.modifiers)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 12),
-                    child: Text('- ${m.modifierName}', style: Theme.of(context).textTheme.bodySmall),
+                    child: Text(
+                      '- ${m.modifierName}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
               ],
               const Divider(),
-              if (order.discount > 0) _row('الخصم', '- ${formatMoney(order.discount)}'),
-              if (order.tax > 0) _row('نسبة الضريبة', '${(order.tax / 100).toStringAsFixed(0)}%'),
+              if (order.discount > 0)
+                _row('الخصم', '- ${formatMoney(order.discount)}'),
+              if (order.tax > 0)
+                _row(
+                  'نسبة الضريبة',
+                  '${(order.tax / 100).toStringAsFixed(0)}%',
+                ),
               _row('الإجمالي', formatMoney(order.totalAmount), bold: true),
               if (order.notes.isNotEmpty) ...[
                 const Gap(8),
-                Text('ملاحظات: ${order.notes}', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'ملاحظات: ${order.notes}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إغلاق')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إغلاق'),
+        ),
         if (canManage && canReopen)
           OutlinedButton(
             onPressed: () {
               Navigator.of(context).pop();
               Navigator.of(context).push(
-  MaterialPageRoute(builder: (_) => PosScreen(orderId: order.id)),
-);
+                MaterialPageRoute(builder: (_) => PosScreen(orderId: order.id)),
+              );
             },
             child: const Text('فتح في نقطة البيع'),
           ),
@@ -265,14 +343,23 @@ class _OrderDetailsDialog extends ConsumerWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () async {
-              final confirmed = await showPinConfirmDialog(context, ref, title: 'تأكيد إلغاء الطلب');
+              final confirmed = await showPinConfirmDialog(
+                context,
+                ref,
+                title: 'تأكيد إلغاء الطلب',
+              );
               if (!confirmed) return;
               final ordersDao = ref.read(ordersDaoProvider);
               await ordersDao.updateOrder(
-                OrdersCompanion(id: Value(order.id), status: const Value(OrderStatus.cancelled)),
+                OrdersCompanion(
+                  id: Value(order.id),
+                  status: const Value(OrderStatus.cancelled),
+                ),
               );
               if (order.tableId != null) {
-                await ref.read(sectionsTablesDaoProvider).setOccupied(order.tableId!, false);
+                await ref
+                    .read(sectionsTablesDaoProvider)
+                    .setOccupied(order.tableId!, false);
               }
               await ordersDao.logAudit(
                 employeeId: ref.read(authProvider).employee?.id,
@@ -294,11 +381,16 @@ class _OrderDetailsDialog extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: bold ? const TextStyle(fontWeight: FontWeight.bold) : null),
-          Text(value, style: bold ? const TextStyle(fontWeight: FontWeight.bold) : null),
+          Text(
+            label,
+            style: bold ? const TextStyle(fontWeight: FontWeight.bold) : null,
+          ),
+          Text(
+            value,
+            style: bold ? const TextStyle(fontWeight: FontWeight.bold) : null,
+          ),
         ],
       ),
     );
   }
 }
-

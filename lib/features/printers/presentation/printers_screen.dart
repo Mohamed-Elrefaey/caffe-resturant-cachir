@@ -12,7 +12,6 @@ import '../../../core/database/tables.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../menu/application/menu_providers.dart';
-import 'print_jobs_screen.dart';
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
@@ -36,22 +35,6 @@ class PrintersScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_forward),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.receipt_long),
-            label: const Text('سجل الطباعة'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PrintJobsScreen()),
-            ),
-          ),
-          TextButton.icon(
-            icon: const Icon(Icons.history),
-            label: const Text('سجل العمليات'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AuditLogScreen()),
-            ),
-          ),
-        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,11 +1,14 @@
 import 'package:cafe_pos/core/database/database.dart';
 import 'package:cafe_pos/core/database/database_provider.dart';
+import 'package:cafe_pos/core/database/tables.dart';
 import 'package:cafe_pos/core/utils/money.dart';
 import 'package:cafe_pos/core/keyboard/keyboard_navigation.dart';
 import 'package:cafe_pos/core/widgets/toast.dart';
 import 'package:cafe_pos/features/auth/application/auth_provider.dart';
 import 'package:cafe_pos/features/auth/presentation/shift_button.dart';
 import 'package:cafe_pos/features/customers/presentation/customers_screen.dart';
+import 'package:cafe_pos/features/menu_management/presentation/products_tab.dart';
+import 'package:cafe_pos/features/orders/presentation/orders_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
 import 'package:cafe_pos/features/shifts/presentation/shift_watcher.dart';
@@ -101,9 +104,8 @@ void main() {
       'الموظفون',
       'العملاء',
       'المصروفات',
+      'مواعيد الورديات',
       'الطلبات',
-      'سجل الطباعة',
-      'سجل العمليات',
     ];
     for (final t in titles) {
       expect(
@@ -643,7 +645,48 @@ void main() {
       await _io(tester, db.close());
     },
   );
-}
+
+  testWidgets('products screen: each category with its products', (tester) async {
+    final (c, db) = await _pump(tester, const ProductsTab());
+    expect(find.textContaining('مشروبات'), findsOneWidget);
+    expect(find.text('5 منتج'), findsOneWidget);
+    expect(find.text('4 منتج'), findsOneWidget);
+    expect(find.text('3 منتج'), findsOneWidget);
+    // Products sit under their category.
+    final drinks = find.ancestor(of: find.textContaining('مشروبات'), matching: find.byType(ExpansionTile));
+    expect(find.descendant(of: drinks, matching: find.text('شاي')), findsOneWidget);
+    expect(find.descendant(of: drinks, matching: find.text('برجر لحم')), findsNothing);
+    await _dispose(tester, c, db);
+  });
+
+  testWidgets('orders screen: no tabs, orders grouped under the shift', (tester) async {
+    final (c, db) = await _pump(tester, const SizedBox());
+    final shift = c.read(authProvider).shift!;
+    await _io(tester, db.ordersDao.insertOrder(OrdersCompanion.insert(
+      id: 'o1',
+      employeeId: shift.employeeId,
+      type: OrderType.takeaway,
+      createdAt: DateTime.now().toUtc(),
+      status: const Value(OrderStatus.paid),
+      paidAt: Value(DateTime.now().toUtc()),
+      totalAmount: const Value(4500),
+      orderNumber: const Value(77),
+    )));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: const MaterialApp(
+        home: Directionality(textDirection: TextDirection.rtl, child: OrdersScreen()),
+      ),
+    ));
+    await _settle(tester);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('الطلبات حسب الورديات'), findsOneWidget);
+    expect(find.textContaining('جارية'), findsOneWidget);
+    expect(find.textContaining('1 طلب'), findsOneWidget);
+    expect(find.text('#77'), findsOneWidget);
+    await _dispose(tester, c, db);
+  });}
 
 class _ShiftBar extends StatelessWidget implements PreferredSizeWidget {
   const _ShiftBar();
