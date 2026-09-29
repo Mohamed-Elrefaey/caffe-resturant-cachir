@@ -18,6 +18,7 @@ import '../../customers/presentation/customers_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
 import '../../orders/presentation/pos_screen.dart';
+import '../../orders/application/orders_list_providers.dart';
 import '../application/tables_providers.dart';
 import 'table_illustration.dart';
 
@@ -412,7 +413,7 @@ class _TableCardState extends ConsumerState<_TableCard> {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
                         order != null && table.isOccupied
-                            ? '$detail  •  ${formatMoney(order.totalAmount)}'
+                            ? '$detail  •  ${formatMoney(ref.watch(orderValueProvider(order.id)).value ?? 0)}'
                             : detail,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: color,

@@ -705,6 +705,15 @@ void main() {
     // The table's order screen opened inside the workspace; the rail stays.
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('ابحث عن صنف...'), findsWidgets);
+
+    // Backspace (not typing) goes back one step inside the section.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.tap(find.byType(NavigationRail).first, warnIfMissed: false);
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await _settle(tester);
+    expect(find.byType(NavigationRail), findsOneWidget, reason: 'still in the workspace');
+    expect(find.text('ابحث برقم الطاولة...'), findsOneWidget, reason: 'back on the tables');
     await _dispose(tester, c, db);
   });}
 

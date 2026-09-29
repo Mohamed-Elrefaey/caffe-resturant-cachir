@@ -8,6 +8,12 @@ import 'package:flutter/services.dart';
 ///   the dialog's main button; on a page it presses the page's save/add
 ///   button — unless the field has its own Enter action (e.g. search).
 ///   Multi-line fields keep Enter for new lines.
+/// A screen with its own nested navigator (the service workspace) registers
+/// it here so Backspace goes back inside it first.
+abstract final class InnerNavigator {
+  static NavigatorState? Function()? current;
+}
+
 class KeyboardNavigation extends StatefulWidget {
   const KeyboardNavigation({super.key, required this.navigator, required this.child});
 
@@ -45,6 +51,14 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
 
     if (isBack) {
       if (editable != null) return false; // deleting text
+      // Prefer the innermost navigator (e.g. a section inside the service
+      // workspace) so Backspace goes back one step there first.
+      final inner = (focusContext == null ? null : Navigator.maybeOf(focusContext)) ??
+          InnerNavigator.current?.call();
+      if (inner != null && inner.canPop()) {
+        inner.maybePop();
+        return true;
+      }
       final nav = widget.navigator();
       if (nav == null || !nav.canPop()) return false;
       nav.maybePop();

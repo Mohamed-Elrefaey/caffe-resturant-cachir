@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/keyboard/keyboard_navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../orders/presentation/pos_screen.dart';
 import '../tables/presentation/floor_plan_screen.dart';
@@ -24,6 +25,19 @@ class _ServiceWorkspaceState extends State<ServiceWorkspace> {
   /// fresh screen replaces it instead of leaving the section empty.
   final _versions = [0, 0, 0];
   final _navigators = List.generate(3, (_) => GlobalKey<NavigatorState>());
+  NavigatorState? _active() => _navigators[_index].currentState;
+
+  @override
+  void initState() {
+    super.initState();
+    InnerNavigator.current = _active;
+  }
+
+  @override
+  void dispose() {
+    if (InnerNavigator.current == _active) InnerNavigator.current = null;
+    super.dispose();
+  }
 
   static const _sections = [
     (Icons.table_restaurant_outlined, Icons.table_restaurant, 'الطاولات'),

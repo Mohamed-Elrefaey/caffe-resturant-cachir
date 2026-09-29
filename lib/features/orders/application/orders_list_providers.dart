@@ -67,3 +67,8 @@ List<ShiftOrders> groupOrdersByShift(List<Shift> shifts, List<Order> orders) {
     if (byShift.containsKey(null)) ShiftOrders(null, byShift[null]!),
   ];
 }
+
+/// Paid orders show their saved total; open ones their live item value.
+final orderValueProvider = StreamProvider.family<int, String>(
+  (ref, orderId) => ref.watch(ordersDaoProvider).watchOrderValue(orderId),
+);

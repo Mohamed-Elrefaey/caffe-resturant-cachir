@@ -201,11 +201,21 @@ class _OrderCard extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
         onTap: () => _showDetails(context, ref),
-        leading: CircleAvatar(
-          backgroundColor: _statusColor(order.status).withValues(alpha: 0.18),
+        leading: Container(
+          width: 64,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: _statusColor(order.status).withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: Text(
             '#${order.orderNumber}',
-            style: const TextStyle(fontSize: 11),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: _statusColor(order.status),
+            ),
           ),
         ),
         title: Text(label),
@@ -216,7 +226,9 @@ class _OrderCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              formatMoney(order.totalAmount),
+              formatMoney(order.status == OrderStatus.paid
+                  ? order.totalAmount
+                  : ref.watch(orderValueProvider(order.id)).value ?? 0),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(width: 8),
@@ -312,7 +324,18 @@ class _OrderDetailsDialog extends ConsumerWidget {
                   'نسبة الضريبة',
                   '${(order.tax / 100).toStringAsFixed(0)}%',
                 ),
-              _row('الإجمالي', formatMoney(order.totalAmount), bold: true),
+              _row(
+                order.status == OrderStatus.paid ? 'الإجمالي' : 'قيمة الأصناف حتى الآن',
+                formatMoney(order.status == OrderStatus.paid
+                    ? order.totalAmount
+                    : items.fold<int>(
+                        0,
+                        (s, e) =>
+                            s +
+                            (e.item.price + e.modifiers.fold<int>(0, (m, x) => m + x.extraPrice)) *
+                                e.item.quantity)),
+                bold: true,
+              ),
               if (order.notes.isNotEmpty) ...[
                 const Gap(8),
                 Text(

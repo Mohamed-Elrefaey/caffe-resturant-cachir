@@ -120,6 +120,15 @@ class OrdersDao extends DatabaseAccessor<AppDatabase> with _$OrdersDaoMixin {
     await updateOrder(OrdersCompanion(id: Value(orderId), tableId: Value(newTableId)));
   }
 
+  /// Live value of an order's items incl. modifier extras (before tax/discount),
+  /// used for orders that are not paid yet.
+  Stream<int> watchOrderValue(String orderId) => customSelect(
+        'SELECT COALESCE(SUM((i.price + COALESCE((SELECT SUM(m.extra_price) FROM order_item_modifiers m '
+        'WHERE m.order_item_id = i.id), 0)) * i.quantity), 0) AS v FROM order_items i WHERE i.order_id = ?',
+        variables: [Variable.withString(orderId)],
+        readsFrom: {orderItems, orderItemModifiers},
+      ).watchSingle().map((r) => r.read<int>('v'));
+
   Stream<List<OrderItem>> watchItemsForOrder(String orderId) {
     return (select(orderItems)..where((t) => t.orderId.equals(orderId))).watch();
   }
