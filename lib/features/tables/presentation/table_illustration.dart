@@ -154,22 +154,6 @@ class TableIllustrationPainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
 
-    // Small plant.
-    final plant = c + Offset(-unit * 0.28, 0);
-    canvas.drawCircle(
-      plant,
-      unit * 0.14,
-      Paint()..color = const Color(0xFF6B4A2B),
-    );
-    for (var i = 0; i < 6; i++) {
-      final a = 2 * math.pi * i / 6;
-      canvas.drawCircle(
-        plant + Offset(math.cos(a), math.sin(a)) * unit * 0.08,
-        unit * 0.07,
-        Paint()..color = const Color(0xFF3F7D3A),
-      );
-    }
-
     // Table number.
     if (label.isNotEmpty) {
       final dark = wood.computeLuminance() > 0.5;
@@ -185,7 +169,7 @@ class TableIllustrationPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, c + Offset(unit * 0.2, -tp.height / 2));
+      tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     }
   }
 
