@@ -16,7 +16,6 @@ import '../../employees/presentation/employees_screen.dart';
 import '../../expenses/presentation/expenses_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
-import '../../reports/presentation/reports_screen.dart';
 import '../../reservations/presentation/reservations_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../workspace/service_workspace.dart';
@@ -425,19 +424,6 @@ class _QuickStatsRow extends ConsumerWidget {
         value: v(ref.watch(todayAverageOrderProvider), formatMoney),
       ),
       _StatCard(
-        icon: Icons.savings_outlined,
-        color: AppColors.gold,
-        label: 'مبيعات اليوم',
-        value: v(ref.watch(todaySalesProvider), formatMoney),
-      ),
-      _StatCard(
-        icon: Icons.table_bar_outlined,
-        color: AppColors.gold,
-        label: 'طلبات مفتوحة',
-        valueIcon: Icons.receipt_long_outlined,
-        value: v(ref.watch(openOrdersCountProvider), (n) => '$n'),
-      ),
-      _StatCard(
         icon: Icons.groups_outlined,
         color: AppColors.gold,
         label: 'طاولات مشغولة',
@@ -504,18 +490,11 @@ class _QuickActionsGrid extends StatelessWidget {
         'إدارة طلبات التوصيل',
         const ServiceWorkspace(initial: 2),
       ),
-      (
-        Icons.bar_chart_rounded,
-        AppColors.gold,
-        'التقارير',
-        'عرض التقارير والإحصائيات',
-        const ReportsScreen(),
-      ),
     ];
     final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, c) {
-        final columns = c.maxWidth < 700 ? 2 : 4;
+        final columns = c.maxWidth < 700 ? 1 : 3;
         final width = (c.maxWidth - 16 * (columns - 1)) / columns;
         return Wrap(
           spacing: 16,
