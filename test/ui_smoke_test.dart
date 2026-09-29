@@ -11,6 +11,7 @@ import 'package:cafe_pos/features/menu_management/presentation/products_tab.dart
 import 'package:cafe_pos/features/orders/presentation/orders_screen.dart';
 import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
+import 'package:cafe_pos/features/workspace/service_workspace.dart';
 import 'package:cafe_pos/features/shifts/presentation/shift_watcher.dart';
 import 'package:cafe_pos/features/shifts/shift_providers.dart';
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
@@ -685,6 +686,25 @@ void main() {
     expect(find.textContaining('جارية'), findsOneWidget);
     expect(find.textContaining('1 طلب'), findsOneWidget);
     expect(find.text('#77'), findsOneWidget);
+    await _dispose(tester, c, db);
+  });
+  testWidgets('service workspace: rail switches tables/takeaway/delivery; table order opens inside',
+      (tester) async {
+    final (c, db) = await _pump(tester, const ServiceWorkspace(initial: 0));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('ابحث برقم الطاولة...'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('تيك أواي')));
+    await _settle(tester);
+    expect(find.text('ابحث عن صنف...'), findsWidgets);
+
+    await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('الطاولات')));
+    await _settle(tester);
+    await tester.tap(find.text('طاولة 1'));
+    await _settle(tester);
+    // The table's order screen opened inside the workspace; the rail stays.
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('ابحث عن صنف...'), findsWidgets);
     await _dispose(tester, c, db);
   });}
 

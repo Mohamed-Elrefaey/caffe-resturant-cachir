@@ -16,11 +16,10 @@ import '../../employees/presentation/employees_screen.dart';
 import '../../expenses/presentation/expenses_screen.dart';
 import '../../menu_management/presentation/menu_management_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
-import '../../orders/presentation/pos_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../reservations/presentation/reservations_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
-import '../../tables/presentation/floor_plan_screen.dart';
+import '../../workspace/service_workspace.dart';
 import '../application/dashboard_providers.dart';
 
 class HomeDashboardScreen extends ConsumerWidget {
@@ -489,21 +488,21 @@ class _QuickActionsGrid extends StatelessWidget {
         Colors.white70,
         'الطاولات',
         'إدارة طاولات المطعم',
-        const FloorPlanScreen(),
+        const ServiceWorkspace(initial: 0),
       ),
       (
         Icons.takeout_dining_outlined,
         Colors.white70,
         'تيك أواي',
         'طلبات الاستلام الخارجي',
-        const PosScreen(mode: PosMode.takeaway),
+        const ServiceWorkspace(initial: 1),
       ),
       (
         Icons.delivery_dining_outlined,
         AppColors.success,
         'دليفري',
         'إدارة طلبات التوصيل',
-        const PosScreen(mode: PosMode.delivery),
+        const ServiceWorkspace(initial: 2),
       ),
       (
         Icons.bar_chart_rounded,

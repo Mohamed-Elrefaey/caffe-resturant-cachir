@@ -19,6 +19,7 @@ import 'package:cafe_pos/features/orders/presentation/pos_screen.dart';
 import 'package:cafe_pos/features/settings/presentation/settings_screen.dart';
 import 'package:cafe_pos/features/shifts/presentation/shift_close_screen.dart';
 import 'package:cafe_pos/features/tables/presentation/floor_plan_screen.dart';
+import 'package:cafe_pos/features/workspace/service_workspace.dart';
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -230,6 +231,9 @@ void main() {
     // ── Screens ──────────────────────────────────────────────────────────
     await _show(tester, c, const HomeDashboardScreen());
     await _shot(tester, '01_home');
+
+    await _show(tester, c, const ServiceWorkspace(initial: 0));
+    await _shot(tester, '02b_workspace');
 
     await _show(tester, c, const FloorPlanScreen(isHome: false));
     await _shot(tester, '02_tables');
