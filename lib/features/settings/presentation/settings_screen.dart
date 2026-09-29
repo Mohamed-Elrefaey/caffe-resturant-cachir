@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../../core/widgets/toast.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -227,9 +228,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تم حفظ الإعدادات')));
+      showToast(context, 'تم حفظ الإعدادات', kind: ToastKind.success);
     }
   }
 }

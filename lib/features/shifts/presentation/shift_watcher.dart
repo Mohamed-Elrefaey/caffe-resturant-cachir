@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/widgets/toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,12 +81,11 @@ class _ShiftWatcherState extends ConsumerState<ShiftWatcher> {
         _warnedShiftId != shift.id) {
       _warnedShiftId = shift.id;
       final minutes = (remaining.inSeconds / 60).ceil();
-      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(
-        duration: const Duration(seconds: 10),
-        backgroundColor: Colors.orange.shade800,
-        content: Text('تنبيه: ${shift.scheduleName.isEmpty ? 'الوردية' : shift.scheduleName} '
-            'تنتهي بعد $minutes دقيقة'),
-      ));
+      showToast(ctx, 'تنبيه: ${shift.scheduleName.isEmpty ? 'الوردية' : shift.scheduleName} '
+            'تنتهي بعد $minutes دقيقة',
+          kind: ToastKind.warning,
+          duration: const Duration(seconds: 10),
+          overlayState: nav.overlay);
     }
 
     if (!_closeOpen && isShiftOverdue(shift, now, ref.read(shiftSnoozeProvider))) {

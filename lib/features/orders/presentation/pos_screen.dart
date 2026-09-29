@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/widgets/toast.dart';
 
 
 
@@ -26,6 +27,7 @@ import '../../../core/database/tables.dart';
 
 
 import '../../../core/theme/app_colors.dart';
+
 
 import '../../../core/utils/money.dart';
 
@@ -640,9 +642,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final emp = ref.read(authProvider).employee;
     final isManager = emp?.role == EmployeeRole.admin || emp?.role == EmployeeRole.manager;
     if (newQty < item.sentQuantity && !isManager) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('لا يمكن تقليل صنف تم إرساله للمطبخ إلا بصلاحية مدير'),
-      ));
+      showToast(context, 'لا يمكن تقليل صنف تم إرساله للمطبخ إلا بصلاحية مدير', kind: ToastKind.error);
       return;
     }
     await ref.read(ordersDaoProvider).changeItemQuantity(
@@ -802,10 +802,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      backgroundColor: error ? Colors.red.shade700 : null,
-      content: Text(msg),
-    ));
+    showToast(context, msg,
+        kind: error
+            ? ToastKind.error
+            : (msg.startsWith('✅') ? ToastKind.success : ToastKind.info));
   }
 
   Future<void> _saveOrderDetails() => ref.read(ordersDaoProvider).updateOrder(

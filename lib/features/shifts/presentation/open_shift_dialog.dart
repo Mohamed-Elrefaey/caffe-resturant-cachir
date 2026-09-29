@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
@@ -79,9 +80,7 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   ref.read(handoverProvider.notifier).set(null);
   ref.read(shiftSnoozeProvider.notifier).clear();
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('تم فتح ${selected?.name ?? 'الوردية'}'),
-    ));
+    showToast(context, 'تم فتح ${selected?.name ?? 'الوردية'}', kind: ToastKind.success);
   }
   return true;
 }

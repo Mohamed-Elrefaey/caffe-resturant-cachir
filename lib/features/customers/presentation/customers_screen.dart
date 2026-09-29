@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
@@ -70,7 +71,7 @@ Future<String?> _askText(BuildContext context,
 }
 
 void _snack(BuildContext context, String msg) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    showToast(context, msg, kind: ToastKind.warning);
 
 class CustomersScreen extends ConsumerStatefulWidget {
   const CustomersScreen({super.key});

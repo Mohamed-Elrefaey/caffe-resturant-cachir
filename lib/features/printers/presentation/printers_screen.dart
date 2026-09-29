@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import '../../../core/widgets/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -461,8 +462,7 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أدخل اسم الطابعة')));
+      showToast(context, 'أدخل اسم الطابعة', kind: ToastKind.warning);
       return;
     }
     final dao = ref.read(printersDaoProvider);
