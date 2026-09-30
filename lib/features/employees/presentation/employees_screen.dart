@@ -237,7 +237,7 @@ class _ShiftTile extends StatelessWidget {
                 Text(_fmt(shift.startedAt), style: Theme.of(context).textTheme.bodyMedium),
                 const Gap(6),
                 if (isOpen)
-                  const Chip(label: Text('نشطة', style: TextStyle(fontSize: 10)), visualDensity: VisualDensity.compact),
+                  const Chip(label: Text('نشطة', style: TextStyle(fontSize: 12)), visualDensity: VisualDensity.compact),
               ],
             ),
             if (!isOpen) Text('حتى ${_fmt(shift.endedAt!)}', style: Theme.of(context).textTheme.bodySmall),

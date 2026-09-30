@@ -129,6 +129,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   final _deliveryFeeController = TextEditingController(text: '0');
 
+  /// Dine-in service charge typed by the cashier (EGP), per order.
+  final _serviceController = TextEditingController(text: '0');
+
   DiscountType _discountType = DiscountType.fixed;
 
 
@@ -193,6 +196,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     _deliveryFeeController.dispose();
 
+    _serviceController.dispose();
+
     _cashController.dispose();
 
     _cashSplitController.dispose();
@@ -239,7 +244,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
         _customerAddressController.text = existing.customerAddress;
 
-        _deliveryFeeController.text = (existing.deliveryFee / 100).toStringAsFixed(2);
+        _deliveryFeeController.text = _moneyText(existing.deliveryFee);
+
+        _serviceController.text = _moneyText(existing.serviceCharge);
 
         _onPhoneChanged(existing.customerPhone);
 
@@ -473,15 +480,22 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   int get _deliveryFee =>
       _mode == PosMode.delivery ? _parseMoney(_deliveryFeeController.text) : 0;
 
+  int get _serviceCharge =>
+      _mode == PosMode.dineIn ? _parseMoney(_serviceController.text) : 0;
+
   int get _total {
 
-    final t = _subtotal + _taxAmount - _discountAmount + _deliveryFee;
+    final t = _subtotal + _taxAmount - _discountAmount + _deliveryFee + _serviceCharge;
 
     return t < 0 ? 0 : t;
 
   }
 
 
+
+  /// "25" for whole pounds, "25.50" otherwise (never "25.00").
+  String _moneyText(int piastres) =>
+      piastres % 100 == 0 ? '${piastres ~/ 100}' : (piastres / 100).toStringAsFixed(2);
 
   int _parseMoney(String text) =>
 
@@ -893,6 +907,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             discount: _discountAmount,
             discountType: _discountType,
             deliveryFee: _deliveryFee,
+            serviceCharge: _serviceCharge,
             taxBasisPoints: (_taxPercent * 100).round(),
             cashReceived: cashReceived,
             cardReceived: cardReceived,
@@ -1053,6 +1068,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     discountController: _discountController,
 
                     deliveryFeeController: _deliveryFeeController,
+
+                    serviceController: _serviceController,
+
+                    serviceCharge: _serviceCharge,
 
                     onPhoneChanged: _onPhoneChanged,
 
@@ -1448,7 +1467,7 @@ class _ProductCard extends StatelessWidget {
 
                       '${product.preparationTime}د',
 
-                      style: Theme.of(context).textTheme.labelSmall,
+                      style: Theme.of(context).textTheme.bodySmall,
 
                     ),
 
@@ -1506,6 +1525,8 @@ class _OrderPanel extends StatelessWidget {
 
     required this.discountController,
     required this.deliveryFeeController,
+    required this.serviceController,
+    required this.serviceCharge,
     required this.onPhoneChanged,
     required this.onPickCustomer,
     required this.onSelectAddress,
@@ -1585,6 +1606,8 @@ class _OrderPanel extends StatelessWidget {
 
   final TextEditingController discountController;
   final TextEditingController deliveryFeeController;
+  final TextEditingController serviceController;
+  final int serviceCharge;
   final ValueChanged<String> onPhoneChanged;
   final VoidCallback onPickCustomer;
   final ValueChanged<String> onSelectAddress;
@@ -1666,7 +1689,7 @@ class _OrderPanel extends StatelessWidget {
 
         Padding(
 
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
 
           child: Row(
 
@@ -1802,19 +1825,37 @@ class _OrderPanel extends StatelessWidget {
                     ]),
                     if (savedAddresses.isNotEmpty) ...[
                       const Gap(4),
-                      Wrap(spacing: 6, runSpacing: 4, children: [
-                        for (final a in savedAddresses)
-                          ChoiceChip(
-                            label: Text(a, maxLines: 2, overflow: TextOverflow.ellipsis),
-                            selected: customerAddressController.text.trim() == a,
-                            onSelected: (_) => onSelectAddress(a),
+                      // One row so the chips never push the cart list down: saved
+                      // addresses scroll, "new address" stays pinned and visible.
+                      SizedBox(
+                        height: 40,
+                        child: Row(children: [
+                          Expanded(
+                            child: ListView(scrollDirection: Axis.horizontal, children: [
+                              for (final a in savedAddresses)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 6),
+                                  child: ChoiceChip(
+                                    // One line: the full address is already in the field above.
+                                    label: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 220),
+                                      child: Text(a, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    selected: customerAddressController.text.trim() == a,
+                                    onSelected: (_) => onSelectAddress(a),
+                                  ),
+                                ),
+                            ]),
                           ),
-                        ActionChip(
-                          avatar: const Icon(Icons.add_location_alt_outlined, size: 16),
-                          label: const Text('عنوان جديد'),
-                          onPressed: () => onSelectAddress(''),
-                        ),
-                      ]),
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: const Icon(Icons.add_location_alt_outlined, size: 16),
+                            label: const Text('عنوان جديد'),
+                            onPressed: () => onSelectAddress(''),
+                          ),
+                        ]),
+                      ),
                     ],
                   ],
 
@@ -2046,26 +2087,20 @@ class _OrderPanel extends StatelessWidget {
 
               ),
 
+              if (mode == PosMode.dineIn)
+                _FeeRow(
+                  label: 'الخدمة',
+                  controller: serviceController,
+                  amount: serviceCharge,
+                  onChanged: onRecalc,
+                ),
+
               if (mode == PosMode.delivery)
-                Row(
-                  children: [
-                    const Text('سعر التوصيل'),
-                    const Gap(8),
-                    SizedBox(
-                      width: 80,
-                      child: TextField(
-                        controller: deliveryFeeController,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => onRecalc(),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text('+ ${formatMoney(deliveryFee)}'),
-                  ],
+                _FeeRow(
+                  label: 'سعر التوصيل',
+                  controller: deliveryFeeController,
+                  amount: deliveryFee,
+                  onChanged: onRecalc,
                 ),
 
               const Gap(4),
@@ -2080,7 +2115,7 @@ class _OrderPanel extends StatelessWidget {
 
               ),
 
-              const Gap(12),
+              const Gap(4),
 
               if (canPay)
 
@@ -2140,6 +2175,8 @@ class _OrderPanel extends StatelessWidget {
 
                     labelText: 'المبلغ المستلم (اتركه فارغًا للمبلغ بالضبط)',
 
+                    isDense: true,
+
                   ),
 
                 ),
@@ -2186,11 +2223,11 @@ class _OrderPanel extends StatelessWidget {
 
                 ),
 
-              const Gap(12),
+              const Gap(8),
 
               ..._buildActionButtons(context),
 
-              const Gap(16),
+              const Gap(12),
 
             ],
 
@@ -2329,6 +2366,59 @@ class _OrderPanel extends StatelessWidget {
 }
 
 
+
+/// Editable per-order fee (service / delivery) with its unit always visible.
+class _FeeRow extends StatelessWidget {
+  const _FeeRow({
+    required this.label,
+    required this.controller,
+    required this.amount,
+    required this.onChanged,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final int amount;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Text(label),
+          const Gap(8),
+          SizedBox(
+            width: 110,
+            child: TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => onChanged(),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                suffixIcon: Padding(
+                  padding: EdgeInsetsDirectional.only(end: 8),
+                  child: Text('ج.م'),
+                ),
+                suffixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
+              ),
+            ),
+          ),
+          const Gap(8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text('+ ${formatMoney(amount)}', maxLines: 1),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _TotalsRow extends StatelessWidget {
 
@@ -2544,7 +2634,7 @@ class _CartItemTile extends StatelessWidget {
                     ? 'مطلوب ${item.quantity} • أُرسل ${item.sentQuantity} • متبقي ${item.quantity - item.sentQuantity}'
                     : 'أُرسل للمطبخ بالكامل (${item.sentQuantity})',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: item.quantity > item.sentQuantity ? Colors.orange : Colors.green,
                 ),
               ),
@@ -2599,7 +2689,7 @@ class _CartItemTile extends StatelessWidget {
 
                     _statusLabel(item.status),
 
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 12),
 
                   ),
 
@@ -2765,7 +2855,7 @@ class _ShiftOverView extends ConsumerWidget {
           const Text('اعمل جرد الوردية وسلّمها للوردية التالية قبل تسجيل طلبات جديدة.'),
           const Gap(20),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerFill, foregroundColor: Colors.white),
             icon: const Icon(Icons.fact_check_outlined),
             label: const Text('جرد وإنهاء الوردية'),
             onPressed: () => endShiftDialog(context, ref),

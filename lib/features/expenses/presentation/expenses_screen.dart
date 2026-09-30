@@ -77,7 +77,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     ),
                     Text(
                       formatMoney(total),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.danger),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.dangerText),
                     ),
                   ],
                 ),
@@ -203,7 +203,7 @@ class _ExpenseCard extends StatelessWidget {
         ),
         trailing: Text(
           formatMoney(expense.amount),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.danger),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.dangerText),
         ),
       ),
     );

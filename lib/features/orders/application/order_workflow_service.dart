@@ -34,6 +34,7 @@ class PaymentInput {
   final int discount;
   final DiscountType discountType;
   final int deliveryFee;
+  final int serviceCharge;
   final int taxBasisPoints;
   final int? cashReceived;
   final int? cardReceived;
@@ -48,6 +49,7 @@ class PaymentInput {
     this.discount = 0,
     this.discountType = DiscountType.fixed,
     this.deliveryFee = 0,
+    this.serviceCharge = 0,
     this.taxBasisPoints = 0,
     this.cashReceived,
     this.cardReceived,
@@ -238,6 +240,7 @@ class OrderWorkflowService {
         discount: Value(payment.discount),
         discountType: Value(payment.discountType),
         deliveryFee: Value(payment.deliveryFee),
+        serviceCharge: Value(payment.serviceCharge),
         tax: Value(payment.taxBasisPoints),
         paymentMethod: Value(payment.method),
         customerName: Value(payment.customerName),
@@ -461,6 +464,7 @@ class OrderWorkflowService {
       lines: lines,
       subtotal: subtotal,
       deliveryFee: o.deliveryFee,
+      serviceCharge: o.serviceCharge,
       discount: o.discount,
       tax: (subtotal * o.tax / 10000).round(),
       total: o.totalAmount,

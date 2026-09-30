@@ -17,7 +17,7 @@
 #endif
 
 #define MyAppName "caffe & resturant"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "caffe & resturant"
 #define MyAppExeName "cafe_pos.exe"
 

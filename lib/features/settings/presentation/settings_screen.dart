@@ -612,9 +612,13 @@ class _AdminDrawer extends ConsumerWidget {
                         message: collapsed ? s.title : '',
                         child: ListTile(
                           selected: i == selected,
-                          selectedTileColor: AppColors.gold.withValues(
-                            alpha: 0.15,
-                          ),
+                          // Solid surface + gold start bar instead of translucent gold.
+                          selectedTileColor: AppColors.charcoalLighter,
+                          shape: i == selected
+                              ? const BorderDirectional(
+                                  start: BorderSide(color: AppColors.gold, width: 3),
+                                )
+                              : null,
                           leading: Icon(
                             s.icon,
                             color: i == selected ? AppColors.gold : null,

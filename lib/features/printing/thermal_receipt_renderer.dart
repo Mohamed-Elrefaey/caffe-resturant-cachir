@@ -49,6 +49,7 @@ class ReceiptLabels {
   String get total => _('الإجمالي', 'TOTAL');
   String get subtotal => _('المجموع', 'SUBTOTAL');
   String get deliveryFee => _('خدمة التوصيل', 'DELIVERY FEE');
+  String get serviceCharge => _('الخدمة', 'SERVICE');
   String get discount => _('الخصم', 'DISCOUNT');
   String get tax => _('الضريبة', 'TAX');
   String get payment => _('الدفع', 'PAYMENT');
@@ -200,6 +201,7 @@ class ThermalReceiptRenderer {
       _kv(labels.cardSales, formatAmount(t.cardSales)),
       _kv(labels.discount, formatAmount(t.discounts)),
       _kv(labels.deliveryFee, formatAmount(t.deliveryFees)),
+      if (t.serviceCharges > 0) _kv(labels.serviceCharge, formatAmount(t.serviceCharges)),
       ...orders(labels.paidOrders, r.paid, method: true),
       ...orders(labels.carriedOver, r.carriedOver),
       ...orders(labels.cancelledOrders, r.cancelled),
@@ -367,6 +369,7 @@ class ThermalReceiptRenderer {
   List<pw.Widget> renderTotals(ReceiptData d) => [
         _kv(labels.subtotal, formatAmount(d.subtotal)),
         if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
+        if (d.serviceCharge > 0) _kv(labels.serviceCharge, formatAmount(d.serviceCharge)),
         _kv(labels.discount, d.discount > 0 ? '-${formatAmount(d.discount)}' : formatAmount(0)),
         _kv(labels.tax, formatAmount(d.tax)),
         renderSeparator(solid: true),

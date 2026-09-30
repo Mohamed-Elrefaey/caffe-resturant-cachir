@@ -318,10 +318,10 @@ class _PrinterCard extends ConsumerWidget {
       };
 
   Color _typeColor(PrinterType t) => switch (t) {
-        PrinterType.customer => Colors.blue,
-        PrinterType.mainKitchen => Colors.orange,
-        PrinterType.mainBar => Colors.purple,
-        PrinterType.category => Colors.green,
+        PrinterType.customer => Colors.blue.shade300,
+        PrinterType.mainKitchen => Colors.orange.shade300,
+        PrinterType.mainBar => Colors.purple.shade200,
+        PrinterType.category => Colors.green.shade300,
       };
 }
 
@@ -358,7 +358,7 @@ class _CategoryChips extends ConsumerWidget {
                       MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
                   label: Text('${c.icon} ${c.name}',
-                      style: const TextStyle(fontSize: 11)),
+                      style: const TextStyle(fontSize: 12)),
                   visualDensity: VisualDensity.compact,
                 ),
             ],
@@ -589,7 +589,7 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                                 subtitle: Text(
                                     _deptName(c.department),
                                     style: const TextStyle(
-                                        fontSize: 11)),
+                                        fontSize: 12)),
                                 value: _selectedCatIds.contains(c.id),
                                 onChanged: (checked) => setState(
                                     () {

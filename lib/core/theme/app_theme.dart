@@ -15,6 +15,8 @@ class AppTheme {
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
 
+    // Surface containers, outlines and onSurfaceVariant are pinned to the
+    // palette so M3 doesn't derive off-palette (brownish/purple) tones.
     final colorScheme = isDark
         ? const ColorScheme.dark(
             primary: AppColors.gold,
@@ -23,6 +25,14 @@ class AppTheme {
             onSecondary: AppColors.warmWhite,
             surface: AppColors.charcoalLight,
             onSurface: AppColors.warmWhite,
+            onSurfaceVariant: Color(0xFFCFC9BF),
+            surfaceContainerLowest: AppColors.charcoal,
+            surfaceContainerLow: AppColors.charcoal,
+            surfaceContainer: AppColors.charcoalLight,
+            surfaceContainerHigh: AppColors.charcoalLight,
+            surfaceContainerHighest: AppColors.charcoalLighter,
+            outline: Color(0xFF6E6E8F),
+            outlineVariant: Color(0xFF3A3A5C),
             error: AppColors.danger,
             onError: AppColors.warmWhite,
           )
@@ -52,8 +62,12 @@ class AppTheme {
       textTheme: Typography.material2021(platform: TargetPlatform.windows)
           .black
           .apply(bodyColor: textColor, displayColor: textColor),
+      listTileTheme: ListTileThemeData(
+        leadingAndTrailingTextStyle: TextStyle(fontFamily: _font, fontSize: 15, color: colorScheme.onSurface),
+      ),
       cardTheme: CardThemeData(
         color: cardColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.25),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
@@ -68,6 +82,9 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
+          // M3 default (onSurface @ 0.38) measured 2.9:1; keep disabled labels legible.
+          disabledBackgroundColor: colorScheme.onSurface.withValues(alpha: 0.12),
+          disabledForegroundColor: colorScheme.onSurface.withValues(alpha: 0.6),
           minimumSize: const Size(64, minTapHeight),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
           textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w600, fontSize: 16),
@@ -96,7 +113,8 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius),
-          borderSide: BorderSide(color: colorScheme.outline.withValues(alpha: 0.2)),
+          // Full outline (>= 3:1): the fill alone barely differs from card surfaces.
+          borderSide: BorderSide(color: colorScheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius),
@@ -125,6 +143,7 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: cardColor,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius + 4)),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(

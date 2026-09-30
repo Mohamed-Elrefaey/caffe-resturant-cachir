@@ -12,6 +12,7 @@ class ShiftReport {
   final int cardSales;
   final int discounts;
   final int deliveryFees;
+  final int serviceCharges;
   final int expenses;
   final int cancelledOrders;
   final int openOrders;
@@ -23,6 +24,7 @@ class ShiftReport {
     required this.cardSales,
     required this.discounts,
     required this.deliveryFees,
+    this.serviceCharges = 0,
     required this.expenses,
     required this.cancelledOrders,
     required this.openOrders,
@@ -181,6 +183,7 @@ class EmployeesDao extends DatabaseAccessor<AppDatabase> with _$EmployeesDaoMixi
       cardSales: card,
       discounts: paid.fold(0, (s, o) => s + o.discount),
       deliveryFees: paid.fold(0, (s, o) => s + o.deliveryFee),
+      serviceCharges: paid.fold(0, (s, o) => s + o.serviceCharge),
       expenses: spent.fold(0, (s, e) => s + e.amount),
       cancelledOrders: cancelled.length,
       openOrders: open.length,

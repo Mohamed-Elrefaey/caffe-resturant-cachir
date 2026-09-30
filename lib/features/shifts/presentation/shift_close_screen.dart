@@ -93,6 +93,7 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
                   _Stat('بطاقة', formatMoney(t.cardSales)),
                   _Stat('الخصومات', formatMoney(t.discounts)),
                   _Stat('التوصيل', formatMoney(t.deliveryFees)),
+                  _Stat('الخدمة', formatMoney(t.serviceCharges)),
                   _Stat('المصروفات', formatMoney(t.expenses)),
                   _Stat('مرحّلة للوردية التالية', '${r.carriedOver.length}',
                       color: r.carriedOver.isEmpty ? null : Colors.orange),
@@ -105,7 +106,7 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
                   footer: 'إجمالي قيمتها: ${formatMoney(r.carriedOverValue)}',
                 ),
                 _OrdersCard(title: 'الطلبات المدفوعة', lines: r.paid, showMethod: true),
-                _OrdersCard(title: 'الطلبات الملغاة', lines: r.cancelled, color: AppColors.danger),
+                _OrdersCard(title: 'الطلبات الملغاة', lines: r.cancelled, color: AppColors.dangerText),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -146,13 +147,13 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
                           ? 'مطابق'
                           : (diff > 0 ? 'زيادة ${formatMoney(diff)}' : 'عجز ${formatMoney(-diff)}'),
                       style: TextStyle(
-                        color: diff == 0 ? AppColors.success : AppColors.danger,
+                        color: diff == 0 ? AppColors.success : AppColors.dangerText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const Spacer(),
                     FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.dangerFill, foregroundColor: Colors.white),
                       icon: const Icon(Icons.print_outlined),
                       label: const Text('طباعة الجرد وإنهاء الوردية'),
                       onPressed: _closing ? null : () => _close(r),
@@ -293,9 +294,22 @@ class _OrdersCard extends StatelessWidget {
             if (lines.isEmpty) const Text('لا يوجد'),
             for (final o in lines)
               Row(children: [
-                SizedBox(width: 70, child: Text('#${o.orderNumber}')),
+                ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 70),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Text('#${o.orderNumber}'),
+                ),
+              ),
                 Expanded(child: Text(o.label)),
-                if (showMethod) SizedBox(width: 70, child: Text(_method(o.method))),
+                if (showMethod)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 70),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: Text(_method(o.method)),
+                  ),
+                ),
                 Text(formatMoney(o.amount)),
               ]),
             if (footer != null && lines.isNotEmpty) ...[

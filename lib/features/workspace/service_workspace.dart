@@ -72,7 +72,12 @@ class _ServiceWorkspaceState extends State<ServiceWorkspace> {
             labelType: NavigationRailLabelType.all,
             minWidth: 92,
             groupAlignment: -0.9,
-            indicatorColor: AppColors.gold.withValues(alpha: 0.18),
+            // Solid surface + gold outline: translucent gold over navy looked muddy.
+            indicatorColor: AppColors.charcoalLighter,
+            indicatorShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: AppColors.gold),
+            ),
             selectedIconTheme: const IconThemeData(color: AppColors.gold, size: 28),
             unselectedIconTheme: const IconThemeData(size: 26),
             leading: Padding(

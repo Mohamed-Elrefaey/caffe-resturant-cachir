@@ -17,6 +17,15 @@ class AppColors {
   static const Color warning = Color(0xFFE0B03F);
   static const Color info = Color(0xFF4C9DC9);
 
+  /// [danger] lightened for text on the dark surfaces (>= 4.5:1 on cards).
+  static const Color dangerText = Color(0xFFF28B85);
+
+  /// [danger] darkened as a fill behind white labels (5.4:1).
+  static const Color dangerFill = Color(0xFFC0392B);
+
+  /// Text-safe variant of a status color used on dark surfaces.
+  static Color textOn(Color c) => c == danger ? dangerText : c;
+
   // Table status
   static const Color tableFree = Color(0xFF3FB27F);
   static const Color tableOccupied = Color(0xFFE0554E);

@@ -219,6 +219,7 @@ class ReceiptData {
   final List<ReceiptLine> lines;
   final int subtotal;
   final int deliveryFee;
+  final int serviceCharge;
   final int discount;
   final int tax;
   final int total;
@@ -238,6 +239,7 @@ class ReceiptData {
     required this.lines,
     required this.subtotal,
     this.deliveryFee = 0,
+    this.serviceCharge = 0,
     this.discount = 0,
     this.tax = 0,
     required this.total,

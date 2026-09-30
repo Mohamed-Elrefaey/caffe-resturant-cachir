@@ -237,6 +237,60 @@ void main() {
     },
   );
 
+  testWidgets('POS pricing: dine-in service field is editable and updates the total live; '
+      'takeaway/delivery have no service field', (tester) async {
+    final (c, db) = await _pump(tester, const SizedBox());
+    final table = (await _io(tester, db.sectionsTablesDao.allTables())).first;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: PosScreen(tableId: table.id),
+        ),
+      ),
+    ));
+    await _settle(tester);
+
+    Finder fieldIn(String label) => find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+        matching: find.byType(TextField));
+
+    expect(find.text('الخدمة'), findsOneWidget);
+    expect(tester.widget<TextField>(fieldIn('الخدمة')).controller!.text, '0', reason: 'defaults to 0');
+    expect(find.text('سعر التوصيل'), findsNothing);
+
+    await tester.tap(find.text('شاي').first); // 15.00
+    await _settle(tester);
+    await tester.enterText(fieldIn('الضريبة %'), '0'); // isolate the service charge
+    await _settle(tester);
+    expect(find.text(formatMoney(1500)), findsWidgets, reason: 'total = subtotal');
+
+    await tester.enterText(fieldIn('الخدمة'), '17');
+    await _settle(tester);
+    expect(find.text('+ ${formatMoney(1700)}'), findsOneWidget);
+    expect(find.text(formatMoney(3200)), findsOneWidget, reason: 'total = 15 + 17 service');
+
+    await tester.tap(find.text('شاي').first); // second tea: items change → total follows
+    await _settle(tester);
+    expect(find.text(formatMoney(4700)), findsOneWidget, reason: 'total = 30 + 17 service');
+
+    for (final mode in [PosMode.takeaway, PosMode.delivery]) {
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          key: UniqueKey(),
+          home: Directionality(textDirection: TextDirection.rtl, child: PosScreen(mode: mode)),
+        ),
+      ));
+      await _settle(tester);
+      expect(find.text('الخدمة'), findsNothing, reason: '$mode has no service charge');
+      expect(find.text('سعر التوصيل'), mode == PosMode.delivery ? findsOneWidget : findsNothing);
+    }
+    expect(tester.takeException(), isNull);
+    await _dispose(tester, c, db);
+  });
+
   testWidgets('keyboard: Backspace deletes while typing, goes back otherwise', (
     tester,
   ) async {

@@ -247,7 +247,7 @@ class _ReservationCard extends ConsumerWidget {
         title: Text('${reservation.customerName} · ${tableAsync.value ?? '...'}'),
         subtitle: Text('$dateStr${reservation.customerPhone.isNotEmpty ? ' · ${reservation.customerPhone}' : ''}'),
         trailing: Chip(
-          label: Text(_reservationStatusLabel(reservation.status), style: const TextStyle(fontSize: 11)),
+          label: Text(_reservationStatusLabel(reservation.status), style: const TextStyle(fontSize: 12)),
           visualDensity: VisualDensity.compact,
         ),
         onTap: isUpcoming ? () => _showActions(context, ref) : null,

@@ -266,7 +266,7 @@ class _SalesByHourChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              getTitlesWidget: (value, meta) => Text('${value.toInt()}', style: const TextStyle(fontSize: 9)),
+              getTitlesWidget: (value, meta) => Text('${value.toInt()}', style: const TextStyle(fontSize: 12)),
             ),
           ),
         ),
@@ -302,7 +302,7 @@ class _SalesByCategoryChart extends StatelessWidget {
                     color: _categoryColors[i % _categoryColors.length],
                     title: total == 0 ? '' : '${(entries[i].value / total * 100).round()}%',
                     radius: 60,
-                    titleStyle: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                    titleStyle: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
                   ),
               ],
               sectionsSpace: 2,
@@ -323,7 +323,7 @@ class _SalesByCategoryChart extends StatelessWidget {
                     children: [
                       Container(width: 10, height: 10, color: _categoryColors[i % _categoryColors.length]),
                       const Gap(6),
-                      Expanded(child: Text(entries[i].key, style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis)),
+                      Expanded(child: Text(entries[i].key, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
                     ],
                   ),
                 ),

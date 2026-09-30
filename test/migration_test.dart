@@ -7,8 +7,14 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 
 const _v4Tables = {'order_batches', 'order_batch_items', 'print_jobs', 'audit_logs'};
 
+/// Removes exactly what schema 8 added (dine-in service charge).
+void _stripV8(sql.Database raw) {
+  raw.execute('ALTER TABLE orders DROP COLUMN service_charge');
+}
+
 /// Removes exactly what schema 7 added (shift schedules).
 void _stripV7(sql.Database raw) {
+  _stripV8(raw);
   raw.execute('DROP TABLE shift_schedules');
   raw.execute('ALTER TABLE shifts DROP COLUMN schedule_id');
   raw.execute('ALTER TABLE shifts DROP COLUMN schedule_name');
@@ -153,7 +159,7 @@ Future<void> _verifyMigration(File source, Directory work) async {
   await _openWithApp(f);
 
   raw = sql.sqlite3.open(f.path);
-  expect(raw.select('PRAGMA user_version').first.values.first, 7);
+  expect(raw.select('PRAGMA user_version').first.values.first, 8);
   expect(raw.select('SELECT COUNT(*) AS n FROM shift_schedules').first['n'], 3,
       reason: 'default shift slots seeded');
   final afterCols = _columns(raw);
@@ -185,7 +191,7 @@ Future<void> _verifyMigration(File source, Directory work) async {
   expect(raw.select('SELECT COUNT(*) AS n FROM orders WHERE delivery_fee != 0').first['n'], 0);
   final fkProblems = raw.select('PRAGMA foreign_key_check');
   // ignore: avoid_print
-  print('${source.path}: v$fromVersion → v7, tables=${before.length}, '
+  print('${source.path}: v$fromVersion → v8, tables=${before.length}, '
       'rows=${before.values.fold<int>(0, (s, l) => s + l.length)}, '
       'foreign_key_check violations=${fkProblems.length}');
   raw.close();
@@ -269,4 +275,35 @@ void main() {
   if (realDbs.isEmpty) {
     test('real databases', () {}, skip: 'set MIGRATION_DBS=path1;path2 to run');
   }
+
+  test('schema-7 database gains service_charge (default 0) on upgrade to 8, data intact', () async {
+    final f = File('${work.path}/v7.sqlite');
+    await _openWithApp(f);
+    final raw = sql.sqlite3.open(f.path);
+    _stripV8(raw);
+    raw.execute('PRAGMA user_version = 7');
+    final emp = raw.select('SELECT id FROM employees LIMIT 1').first['id'];
+    raw.execute('''
+      INSERT INTO orders (id, employee_id, type, status, created_at, order_number, total_amount, delivery_fee)
+      VALUES ('o7', '$emp', 'delivery', 'paid', 0, 5003, 27500, 2500)''');
+    final before = _dump(raw, _columns(raw));
+    raw.close();
+
+    await _openWithApp(f);
+
+    final after = sql.sqlite3.open(f.path);
+    expect(after.select('PRAGMA user_version').first.values.first, 8);
+    expect(_columns(after)['orders'], contains('service_charge'));
+    final row = after.select("SELECT service_charge, total_amount, delivery_fee FROM orders WHERE id = 'o7'").first;
+    expect(row['service_charge'], 0);
+    expect(row['total_amount'], 27500);
+    expect(row['delivery_fee'], 2500);
+    // Every pre-existing row/column is unchanged.
+    final cols = {
+      for (final e in _columns(after).entries)
+        e.key: e.value.where((c) => c != 'service_charge').toList()
+    };
+    expect(_dump(after, cols), before);
+    after.close();
+  });
 }

@@ -202,8 +202,9 @@ class _OrderCard extends ConsumerWidget {
       child: ListTile(
         onTap: () => _showDetails(context, ref),
         leading: Container(
-          width: 64,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          // Grows with long order numbers instead of clipping them.
+          constraints: const BoxConstraints(minWidth: 64),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
             color: _statusColor(order.status).withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(10),
@@ -235,7 +236,7 @@ class _OrderCard extends ConsumerWidget {
             Chip(
               label: Text(
                 _statusLabel(order.status),
-                style: const TextStyle(fontSize: 10),
+                style: const TextStyle(fontSize: 12),
               ),
               backgroundColor: _statusColor(
                 order.status,

@@ -3702,6 +3702,18 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _serviceChargeMeta = const VerificationMeta(
+    'serviceCharge',
+  );
+  @override
+  late final GeneratedColumn<int> serviceCharge = GeneratedColumn<int>(
+    'service_charge',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _customerIdMeta = const VerificationMeta(
     'customerId',
   );
@@ -3735,6 +3747,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     cashReceived,
     cardReceived,
     deliveryFee,
+    serviceCharge,
     customerId,
   ];
   @override
@@ -3872,6 +3885,15 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         ),
       );
     }
+    if (data.containsKey('service_charge')) {
+      context.handle(
+        _serviceChargeMeta,
+        serviceCharge.isAcceptableOrUnknown(
+          data['service_charge']!,
+          _serviceChargeMeta,
+        ),
+      );
+    }
     if (data.containsKey('customer_id')) {
       context.handle(
         _customerIdMeta,
@@ -3975,6 +3997,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         DriftSqlType.int,
         data['${effectivePrefix}delivery_fee'],
       )!,
+      serviceCharge: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_charge'],
+      )!,
       customerId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}customer_id'],
@@ -4026,6 +4052,7 @@ class Order extends DataClass implements Insertable<Order> {
   final int? cashReceived;
   final int? cardReceived;
   final int deliveryFee;
+  final int serviceCharge;
   final String? customerId;
   const Order({
     required this.id,
@@ -4048,6 +4075,7 @@ class Order extends DataClass implements Insertable<Order> {
     this.cashReceived,
     this.cardReceived,
     required this.deliveryFee,
+    required this.serviceCharge,
     this.customerId,
   });
   @override
@@ -4095,6 +4123,7 @@ class Order extends DataClass implements Insertable<Order> {
       map['card_received'] = Variable<int>(cardReceived);
     }
     map['delivery_fee'] = Variable<int>(deliveryFee);
+    map['service_charge'] = Variable<int>(serviceCharge);
     if (!nullToAbsent || customerId != null) {
       map['customer_id'] = Variable<String>(customerId);
     }
@@ -4133,6 +4162,7 @@ class Order extends DataClass implements Insertable<Order> {
           ? const Value.absent()
           : Value(cardReceived),
       deliveryFee: Value(deliveryFee),
+      serviceCharge: Value(serviceCharge),
       customerId: customerId == null && nullToAbsent
           ? const Value.absent()
           : Value(customerId),
@@ -4173,6 +4203,7 @@ class Order extends DataClass implements Insertable<Order> {
       cashReceived: serializer.fromJson<int?>(json['cashReceived']),
       cardReceived: serializer.fromJson<int?>(json['cardReceived']),
       deliveryFee: serializer.fromJson<int>(json['deliveryFee']),
+      serviceCharge: serializer.fromJson<int>(json['serviceCharge']),
       customerId: serializer.fromJson<String?>(json['customerId']),
     );
   }
@@ -4208,6 +4239,7 @@ class Order extends DataClass implements Insertable<Order> {
       'cashReceived': serializer.toJson<int?>(cashReceived),
       'cardReceived': serializer.toJson<int?>(cardReceived),
       'deliveryFee': serializer.toJson<int>(deliveryFee),
+      'serviceCharge': serializer.toJson<int>(serviceCharge),
       'customerId': serializer.toJson<String?>(customerId),
     };
   }
@@ -4233,6 +4265,7 @@ class Order extends DataClass implements Insertable<Order> {
     Value<int?> cashReceived = const Value.absent(),
     Value<int?> cardReceived = const Value.absent(),
     int? deliveryFee,
+    int? serviceCharge,
     Value<String?> customerId = const Value.absent(),
   }) => Order(
     id: id ?? this.id,
@@ -4257,6 +4290,7 @@ class Order extends DataClass implements Insertable<Order> {
     cashReceived: cashReceived.present ? cashReceived.value : this.cashReceived,
     cardReceived: cardReceived.present ? cardReceived.value : this.cardReceived,
     deliveryFee: deliveryFee ?? this.deliveryFee,
+    serviceCharge: serviceCharge ?? this.serviceCharge,
     customerId: customerId.present ? customerId.value : this.customerId,
   );
   Order copyWithCompanion(OrdersCompanion data) {
@@ -4303,6 +4337,9 @@ class Order extends DataClass implements Insertable<Order> {
       deliveryFee: data.deliveryFee.present
           ? data.deliveryFee.value
           : this.deliveryFee,
+      serviceCharge: data.serviceCharge.present
+          ? data.serviceCharge.value
+          : this.serviceCharge,
       customerId: data.customerId.present
           ? data.customerId.value
           : this.customerId,
@@ -4332,6 +4369,7 @@ class Order extends DataClass implements Insertable<Order> {
           ..write('cashReceived: $cashReceived, ')
           ..write('cardReceived: $cardReceived, ')
           ..write('deliveryFee: $deliveryFee, ')
+          ..write('serviceCharge: $serviceCharge, ')
           ..write('customerId: $customerId')
           ..write(')'))
         .toString();
@@ -4359,6 +4397,7 @@ class Order extends DataClass implements Insertable<Order> {
     cashReceived,
     cardReceived,
     deliveryFee,
+    serviceCharge,
     customerId,
   ]);
   @override
@@ -4385,6 +4424,7 @@ class Order extends DataClass implements Insertable<Order> {
           other.cashReceived == this.cashReceived &&
           other.cardReceived == this.cardReceived &&
           other.deliveryFee == this.deliveryFee &&
+          other.serviceCharge == this.serviceCharge &&
           other.customerId == this.customerId);
 }
 
@@ -4409,6 +4449,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   final Value<int?> cashReceived;
   final Value<int?> cardReceived;
   final Value<int> deliveryFee;
+  final Value<int> serviceCharge;
   final Value<String?> customerId;
   final Value<int> rowid;
   const OrdersCompanion({
@@ -4432,6 +4473,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.cashReceived = const Value.absent(),
     this.cardReceived = const Value.absent(),
     this.deliveryFee = const Value.absent(),
+    this.serviceCharge = const Value.absent(),
     this.customerId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4456,6 +4498,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.cashReceived = const Value.absent(),
     this.cardReceived = const Value.absent(),
     this.deliveryFee = const Value.absent(),
+    this.serviceCharge = const Value.absent(),
     this.customerId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4483,6 +4526,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Expression<int>? cashReceived,
     Expression<int>? cardReceived,
     Expression<int>? deliveryFee,
+    Expression<int>? serviceCharge,
     Expression<String>? customerId,
     Expression<int>? rowid,
   }) {
@@ -4507,6 +4551,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       if (cashReceived != null) 'cash_received': cashReceived,
       if (cardReceived != null) 'card_received': cardReceived,
       if (deliveryFee != null) 'delivery_fee': deliveryFee,
+      if (serviceCharge != null) 'service_charge': serviceCharge,
       if (customerId != null) 'customer_id': customerId,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4533,6 +4578,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Value<int?>? cashReceived,
     Value<int?>? cardReceived,
     Value<int>? deliveryFee,
+    Value<int>? serviceCharge,
     Value<String?>? customerId,
     Value<int>? rowid,
   }) {
@@ -4557,6 +4603,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       cashReceived: cashReceived ?? this.cashReceived,
       cardReceived: cardReceived ?? this.cardReceived,
       deliveryFee: deliveryFee ?? this.deliveryFee,
+      serviceCharge: serviceCharge ?? this.serviceCharge,
       customerId: customerId ?? this.customerId,
       rowid: rowid ?? this.rowid,
     );
@@ -4633,6 +4680,9 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     if (deliveryFee.present) {
       map['delivery_fee'] = Variable<int>(deliveryFee.value);
     }
+    if (serviceCharge.present) {
+      map['service_charge'] = Variable<int>(serviceCharge.value);
+    }
     if (customerId.present) {
       map['customer_id'] = Variable<String>(customerId.value);
     }
@@ -4665,6 +4715,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
           ..write('cashReceived: $cashReceived, ')
           ..write('cardReceived: $cardReceived, ')
           ..write('deliveryFee: $deliveryFee, ')
+          ..write('serviceCharge: $serviceCharge, ')
           ..write('customerId: $customerId, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -14119,6 +14170,7 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<int?> cashReceived,
       Value<int?> cardReceived,
       Value<int> deliveryFee,
+      Value<int> serviceCharge,
       Value<String?> customerId,
       Value<int> rowid,
     });
@@ -14144,6 +14196,7 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<int?> cashReceived,
       Value<int?> cardReceived,
       Value<int> deliveryFee,
+      Value<int> serviceCharge,
       Value<String?> customerId,
       Value<int> rowid,
     });
@@ -14323,6 +14376,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<int> get deliveryFee => $composableBuilder(
     column: $table.deliveryFee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serviceCharge => $composableBuilder(
+    column: $table.serviceCharge,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14527,6 +14585,11 @@ class $$OrdersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get serviceCharge => $composableBuilder(
+    column: $table.serviceCharge,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get customerId => $composableBuilder(
     column: $table.customerId,
     builder: (column) => ColumnOrderings(column),
@@ -14661,6 +14724,11 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<int> get deliveryFee => $composableBuilder(
     column: $table.deliveryFee,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get serviceCharge => $composableBuilder(
+    column: $table.serviceCharge,
     builder: (column) => column,
   );
 
@@ -14819,6 +14887,7 @@ class $$OrdersTableTableManager
                 Value<int?> cashReceived = const Value.absent(),
                 Value<int?> cardReceived = const Value.absent(),
                 Value<int> deliveryFee = const Value.absent(),
+                Value<int> serviceCharge = const Value.absent(),
                 Value<String?> customerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
@@ -14842,6 +14911,7 @@ class $$OrdersTableTableManager
                 cashReceived: cashReceived,
                 cardReceived: cardReceived,
                 deliveryFee: deliveryFee,
+                serviceCharge: serviceCharge,
                 customerId: customerId,
                 rowid: rowid,
               ),
@@ -14867,6 +14937,7 @@ class $$OrdersTableTableManager
                 Value<int?> cashReceived = const Value.absent(),
                 Value<int?> cardReceived = const Value.absent(),
                 Value<int> deliveryFee = const Value.absent(),
+                Value<int> serviceCharge = const Value.absent(),
                 Value<String?> customerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
@@ -14890,6 +14961,7 @@ class $$OrdersTableTableManager
                 cashReceived: cashReceived,
                 cardReceived: cardReceived,
                 deliveryFee: deliveryFee,
+                serviceCharge: serviceCharge,
                 customerId: customerId,
                 rowid: rowid,
               ),

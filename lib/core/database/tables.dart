@@ -202,6 +202,7 @@ class Orders extends Table {
   IntColumn get cashReceived => integer().nullable()();
   IntColumn get cardReceived => integer().nullable()();
   IntColumn get deliveryFee => integer().withDefault(const Constant(0))(); // piastres
+  IntColumn get serviceCharge => integer().withDefault(const Constant(0))(); // piastres, dine-in only
   TextColumn get customerId => text().nullable()();
 
   @override

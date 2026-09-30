@@ -416,7 +416,7 @@ class _TableCardState extends ConsumerState<_TableCard> {
                             ? '$detail  •  ${formatMoney(ref.watch(orderValueProvider(order.id)).value ?? 0)}'
                             : detail,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: color,
+                          color: AppColors.textOn(color),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -704,7 +704,7 @@ class _StatusPill extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: color,
+            color: AppColors.textOn(color),
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),

@@ -146,7 +146,7 @@ void main() {
         id: id, employeeId: 'e', type: OrderType.dineIn, status: status, createdAt: t(created),
         paidAt: paid == null ? null : t(paid), totalAmount: 100, discount: 0,
         discountType: DiscountType.fixed, tax: 0, customerName: '', customerPhone: '',
-        customerAddress: '', notes: '', orderNumber: 0, deliveryFee: 0);
+        customerAddress: '', notes: '', orderNumber: 0, deliveryFee: 0, serviceCharge: 0);
     final shifts = [shift('morning', 8, 16), shift('evening', 16, null)];
     final groups = groupOrdersByShift(shifts, [
       order('paid-morning', OrderStatus.paid, 9, paid: 10),
