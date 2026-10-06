@@ -7,6 +7,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/database/tables.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/toast.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../orders/application/order_workflow_service.dart';
 import '../shift_logic.dart';
@@ -199,6 +200,19 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
         : nextSchedule(schedules, current);
     ref.read(handoverProvider.notifier).set(Handover(next?.id, counted));
     if (!mounted) return;
+
+    // No scheduled shifts: nothing to hand over to — just return home.
+    if (schedules.isEmpty) {
+      final nav = Navigator.of(context);
+      nav.popUntil((route) => route.isFirst);
+      showToast(
+        nav.context,
+        printed ? 'تم إنهاء الوردية وطباعة الجرد' : 'تم إنهاء الوردية — فشلت طباعة الجرد',
+        kind: printed ? ToastKind.success : ToastKind.warning,
+        overlayState: nav.overlay,
+      );
+      return;
+    }
 
     final signOut = await showDialog<bool>(
       context: context,
