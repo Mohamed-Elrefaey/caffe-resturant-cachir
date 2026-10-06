@@ -420,7 +420,7 @@ class _QuickStatsRow extends ConsumerWidget {
       _StatCard(
         icon: Icons.timer_outlined,
         color: AppColors.gold,
-        label: 'متوسط قيمة الطلب',
+        label: 'متوسط الطلب في الوردية',
         value: v(ref.watch(todayAverageOrderProvider), formatMoney),
       ),
       _StatCard(

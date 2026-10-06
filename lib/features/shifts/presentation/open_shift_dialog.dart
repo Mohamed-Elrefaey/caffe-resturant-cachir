@@ -22,6 +22,8 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   final cash = TextEditingController(
       text: handover == null ? '0' : (handover.cash / 100).toStringAsFixed(2));
 
+  final cashier = TextEditingController(text: ref.read(authProvider).employee?.name ?? '');
+
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -53,8 +55,16 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
                       style: const TextStyle(color: Colors.green)),
                 ),
               TextField(
-                controller: cash,
+                controller: cashier,
                 autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'اسم الكاشير (يظهر في الريسيت)',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+              ),
+              const Gap(12),
+              TextField(
+                controller: cash,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'رصيد الدرج الافتتاحي (بالجنيه)',
@@ -76,7 +86,7 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   );
   if (ok != true) return false;
   final cents = ((double.tryParse(cash.text.trim()) ?? 0) * 100).round();
-  await ref.read(authProvider.notifier).startShift(cents, schedule: selected);
+  await ref.read(authProvider.notifier).startShift(cents, schedule: selected, cashierName: cashier.text);
   ref.read(handoverProvider.notifier).set(null);
   ref.read(shiftSnoozeProvider.notifier).clear();
   if (context.mounted) {

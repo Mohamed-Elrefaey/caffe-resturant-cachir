@@ -54,9 +54,10 @@ class ReceiptLabels {
 
   // Items
   String get item => _('الصنف', 'ITEM');
-  String get qty => _('الكمية', 'QTY');
+  String get qty => _('كمية', 'QTY');
   String get options => _('الاختيارات', 'OPTIONS');
   String get unitPrice => _('سعر الوحدة', 'PRICE');
+  String get price => _('السعر', 'PRICE');
   String get total => _('الإجمالي', 'TOTAL');
   String get note => _('ملاحظة', 'NOTE');
 
@@ -235,7 +236,7 @@ class ThermalReceiptRenderer {
       if (r.shift.scheduleName.isNotEmpty) _kv(labels.shiftName, r.shift.scheduleName),
       _kv(labels.start, '${_date(r.shift.startedAt)}  ${_time(r.shift.startedAt)}'),
       _kv(labels.end, '${_date(r.until)}  ${_time(r.until)}'),
-      _kv(labels.cashier, r.employeeName),
+      _kv(labels.cashier, r.shift.cashierName.isNotEmpty ? r.shift.cashierName : r.employeeName),
 
       renderSectionTitle(labels.sales),
       _kv(labels.paidCount, '${t.paidOrders}'),
@@ -402,87 +403,100 @@ class ThermalReceiptRenderer {
     ]);
   }
 
-  /// Preparation items: ITEM | QTY | OPTIONS on 80mm. On 58mm the options
-  /// drop under the item name. Item notes follow the item.
+  /// Note under an item: the label and the note text are separate lines so
+  /// mixed Arabic/English notes never reorder when they wrap.
+  List<pw.Widget> _noteLines(String note, double size) => [
+        _text('${labels.note}:', _s(size - 1), bold: true),
+        _text(note, _s(size), bold: true),
+      ];
+
+  /// Bordered table. [widths] are in printer characters; null = takes the
+  /// remaining width. Columns are listed start-to-end and mirrored for RTL.
+  pw.Widget _grid(List<int?> widths, List<List<pw.Widget>> rows) {
+    final order = [for (var i = 0; i < widths.length; i++) i];
+    final cols = _rtl ? order.reversed.toList() : order;
+    pw.Widget cell(pw.Widget w) => pw.Padding(
+          padding: pw.EdgeInsets.symmetric(horizontal: 0.8 * _mm, vertical: 0.6 * _mm),
+          child: w,
+        );
+    return pw.Padding(
+      padding: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
+      child: pw.Table(
+        border: pw.TableBorder.all(width: 0.8),
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.top,
+        columnWidths: {
+          for (final (pos, i) in cols.indexed)
+            pos: widths[i] == null
+                ? const pw.FlexColumnWidth()
+                : pw.FixedColumnWidth(_cols(widths[i]!)),
+        },
+        children: [
+          for (final (r, row) in rows.indexed)
+            pw.TableRow(
+              decoration: r == 0 ? const pw.BoxDecoration(color: PdfColors.grey300) : null,
+              children: [for (final i in cols) cell(row[i])],
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Preparation items as a table: ITEM | QTY | OPTIONS on 80mm. On 58mm the
+  /// options drop under the item name. Never shows prices.
   List<pw.Widget> renderItems(List<TicketLine> lines) {
     List<pw.Widget> mods(TicketLine l) => [
           for (final m in l.modifiers)
             _text(m.isExtra ? '+ ${m.name}' : m.name, _s(10.5), bold: true),
-          if (l.notes.isNotEmpty) _text('${labels.note}: ${l.notes}', _s(10), bold: true),
+          if (l.notes.isNotEmpty) ..._noteLines(l.notes, 10),
         ];
-    pw.Widget header() => pw.Row(children: [
-          pw.Expanded(child: _text(labels.item, _s(9), bold: true)),
-          pw.SizedBox(width: _cols(6), child: _num(labels.qty, 9, bold: true, center: true)),
-          if (_wide) pw.SizedBox(width: _cols(18), child: pw.Padding(
-                  padding: pw.EdgeInsets.symmetric(horizontal: 1 * _mm),
-                  child: _text(labels.options, _s(9), bold: true))),
-        ]);
+    pw.Widget col(List<pw.Widget> c) =>
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: c);
     return [
-      header(),
-      renderSeparator(),
-      for (final (i, l) in lines.indexed) ...[
-        if (i > 0) renderSeparator(),
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Expanded(
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-              _text(l.name, _s(13), bold: true),
-              if (!_wide) ...mods(l),
-            ]),
-          ),
-          pw.SizedBox(width: _cols(6), child: _num('${l.quantity}', 14, bold: true, center: true)),
-          if (_wide)
-            pw.SizedBox(
-              width: _cols(18),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                children: l.modifiers.isEmpty && l.notes.isEmpty ? [_text('-', _s(10))] : mods(l),
-              ),
-            ),
-        ]),
-      ],
-      renderSeparator(),
+      _grid(_wide ? [null, 7, 18] : [null, 6], [
+        [
+          _text(labels.item, _s(9), bold: true),
+          _num(labels.qty, 9, bold: true, center: true),
+          if (_wide) _text(labels.options, _s(9), bold: true),
+        ],
+        for (final l in lines)
+          [
+            col([_text(l.name, _s(13), bold: true), if (!_wide) ...mods(l)]),
+            _num('${l.quantity}', 14, bold: true, center: true),
+            if (_wide) col(l.modifiers.isEmpty && l.notes.isEmpty ? [_text('-', _s(10))] : mods(l)),
+          ],
+      ]),
     ];
   }
 
-  /// ITEM | QTY | UNIT PRICE (80mm only) | TOTAL, sized in printer characters.
-  /// Long names wrap inside ITEM; extras print under the item with their price.
+  /// Customer items as a table: ITEM | QTY | PRICE | TOTAL on every roll
+  /// width. Long names wrap inside ITEM; extras print under the item.
   List<pw.Widget> renderReceiptItems(List<ReceiptLine> lines) {
-    pw.Widget row(String name, String qty, String price, String total,
-            {bool bold = false, double size = 9.5, List<pw.Widget> under = const []}) =>
-        pw.Padding(
-          padding: pw.EdgeInsets.symmetric(vertical: 0.5 * _mm),
-          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                children: [_text(name, _s(size), bold: bold), ...under],
-              ),
-            ),
-            pw.SizedBox(width: _cols(6), child: _num(qty, size, bold: bold, center: true)),
-            if (_wide) pw.SizedBox(width: _cols(10), child: _num(price, size, bold: bold)),
-            pw.SizedBox(width: _cols(10), child: _num(total, size, bold: bold)),
-          ]),
-        );
-
+    final size = _wide ? 9.5 : 8.5;
     return [
-      row(labels.item, labels.qty, labels.unitPrice, labels.total, bold: true, size: 8.5),
-      renderSeparator(),
-      for (final l in lines)
-        row(
-          l.name,
-          '${l.quantity}',
-          formatAmount(l.unitPrice),
-          formatAmount(l.lineTotal),
-          under: [
-            for (final m in l.modifiers)
-              _text(
-                  m.isExtra
-                      ? '+ ${m.name}${m.extraPrice > 0 ? ' — ${formatAmount(m.extraPrice)}' : ''}'
-                      : m.name,
-                  _s(8.5)),
-            if (l.notes.isNotEmpty) _text('${labels.note}: ${l.notes}', _s(8.5)),
+      _grid(_wide ? [null, 6, 10, 10] : [null, 5, 8, 8], [
+        [
+          _text(labels.item, _s(8.5), bold: true),
+          _num(labels.qty, 8.5, bold: true, center: true),
+          _num(labels.price, 8.5, bold: true, center: true),
+          _num(labels.total, 8.5, bold: true, center: true),
+        ],
+        for (final l in lines)
+          [
+            pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+              _text(l.name, _s(size), bold: true),
+              for (final m in l.modifiers)
+                _text(
+                    m.isExtra
+                        ? '+ ${m.name}${m.extraPrice > 0 ? ' — ${formatAmount(m.extraPrice)}' : ''}'
+                        : m.name,
+                    _s(size - 1)),
+              if (l.notes.isNotEmpty) ..._noteLines(l.notes, size - 1),
+            ]),
+            _num('${l.quantity}', size, center: true),
+            _num(formatAmount(l.unitPrice), size, center: true),
+            _num(formatAmount(l.lineTotal), size, bold: true, center: true),
           ],
-        ),
+      ]),
     ];
   }
 
@@ -490,8 +504,12 @@ class ThermalReceiptRenderer {
         _kv(labels.subtotal, formatAmount(d.subtotal)),
         if (d.serviceCharge > 0) _kv(labels.serviceCharge, formatAmount(d.serviceCharge)),
         if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
-        _kv(labels.discount, formatAmount(d.discount)),
-        _kv(labels.tax, formatAmount(d.tax)),
+        if (d.discount > 0)
+          _kv(d.subtotal > 0
+                ? '${labels.discount} (${_pct(d.discount * 10000 ~/ d.subtotal)})'
+                : labels.discount,
+            '-${formatAmount(d.discount)}'),
+        if (d.tax > 0) _kv(d.taxRate > 0 ? '${labels.tax} (${_pct(d.taxRate)})' : labels.tax, formatAmount(d.tax)),
         renderSeparator(solid: true),
         _kv(labels.total,
             '${formatAmount(d.total)}${restaurant.currencySymbol.isEmpty ? '' : ' ${restaurant.currencySymbol}'}',
@@ -675,6 +693,12 @@ class ThermalReceiptRenderer {
     final widthPt = profile.printableWidthMm * PdfPageFormat.mm;
     final fit = widthPt / (s.length * 0.66);
     return fit < maxPt ? fit : maxPt;
+  }
+
+  /// Basis points as a percentage: 1400 → 14%, 1250 → 12.5%.
+  String _pct(int bp) {
+    final s = (bp / 100).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    return '$s%';
   }
 
   String _two(int v) => v.toString().padLeft(2, '0');

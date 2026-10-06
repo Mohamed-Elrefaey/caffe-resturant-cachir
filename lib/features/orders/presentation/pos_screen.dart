@@ -842,7 +842,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final r = await ref.read(orderWorkflowProvider).sendNewItems(
           orderId: _orderId!,
           employeeId: emp.id,
-          waiterName: emp.name,
+          waiterName: ref.read(authProvider).cashierName,
         );
     if (!mounted) return;
     if (r.nothingToSend) {
@@ -898,7 +898,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final r = await ref.read(orderWorkflowProvider).payOrder(
           orderId: _orderId!,
           employeeId: auth.employee!.id,
-          cashierName: auth.employee!.name,
+          cashierName: auth.cashierName,
           sendNewItems: sendNewItems,
           shiftId: auth.shift?.id,
           payment: PaymentInput(
@@ -1043,7 +1043,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
                     orderNumber: _orderNumber,
 
-                    waiterName: auth.employee?.name ?? '',
+                    waiterName: auth.cashierName,
 
                     items: _items,
 

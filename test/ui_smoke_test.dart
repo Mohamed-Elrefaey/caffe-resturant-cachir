@@ -418,7 +418,9 @@ void main() {
     await _settle(tester);
     // The dialog offers the schedule slots and the opening cash.
     expect(find.byType(ChoiceChip), findsNWidgets(3));
-    await tester.enterText(find.byType(TextField), '100');
+    // Fields: cashier name (prefilled), then opening cash.
+    await tester.enterText(find.byType(TextField).first, 'كاشير الصباح');
+    await tester.enterText(find.byType(TextField).last, '100');
     await tester.sendKeyEvent(
       LogicalKeyboardKey.enter,
     ); // presses "بدء الوردية"
@@ -428,6 +430,8 @@ void main() {
     expect(shift.openingCash, 10000);
     expect(shift.scheduleName, isNotEmpty);
     expect(shift.plannedEnd, isNotNull);
+    expect(shift.cashierName, 'كاشير الصباح');
+    expect(c.read(authProvider).cashierName, 'كاشير الصباح', reason: 'printed on receipts');
     expect(find.textContaining('إنهاء '), findsOneWidget);
     await _io(tester, db.employeesDao.incrementShiftSales(shift.id, 5000));
 

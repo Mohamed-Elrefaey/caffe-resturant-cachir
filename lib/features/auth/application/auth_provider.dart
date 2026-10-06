@@ -46,7 +46,8 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  Future<void> startShift(int openingCashPiastres, {ShiftSchedule? schedule}) async {
+  Future<void> startShift(int openingCashPiastres,
+      {ShiftSchedule? schedule, String cashierName = ''}) async {
     final employee = state.employee;
     if (employee == null) return;
     final id = _uuid.v4();
@@ -59,6 +60,7 @@ class AuthNotifier extends Notifier<AuthState> {
       scheduleId: Value(schedule?.id),
       scheduleName: Value(schedule?.name ?? ''),
       plannedEnd: Value(schedule == null ? null : plannedEndFor(schedule, now).toUtc()),
+      cashierName: Value(cashierName.trim()),
     ));
     final shift = await _dao.getActiveShift(employee.id);
     state = state.copyWith(shift: shift);

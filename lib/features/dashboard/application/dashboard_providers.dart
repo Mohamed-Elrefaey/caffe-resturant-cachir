@@ -1,3 +1,4 @@
+import '../../auth/application/auth_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/dao_providers.dart';
@@ -41,18 +42,17 @@ final totalTablesCountProvider = StreamProvider<int>((ref) {
   return dao.watchAllTables().map((tables) => tables.length);
 });
 
-/// Average value of today's paid orders (piastres).
+/// Average paid order value in the running shift (0 when no shift is open).
 final todayAverageOrderProvider = StreamProvider<int>((ref) {
   final dao = ref.watch(ordersDaoProvider);
+  final shift = ref.watch(authProvider.select((a) => a.shift));
+  if (shift == null) return Stream.value(0);
   return dao.watchAllOrders().map((orders) {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).toUtc();
-    final end = start.add(const Duration(days: 1));
     final paid = orders.where((o) =>
         o.status == OrderStatus.paid &&
         o.paidAt != null &&
-        !o.paidAt!.isBefore(start) &&
-        o.paidAt!.isBefore(end));
+        !o.paidAt!.isBefore(shift.startedAt) &&
+        (shift.endedAt == null || o.paidAt!.isBefore(shift.endedAt!)));
     final count = paid.length;
     return count == 0 ? 0 : paid.fold<int>(0, (s, o) => s + o.totalAmount) ~/ count;
   });

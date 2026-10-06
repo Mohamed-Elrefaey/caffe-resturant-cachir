@@ -54,6 +54,7 @@ void main() {
         openingCash: 0,
         totalSales: 0,
         scheduleName: 'morning',
+        cashierName: '',
         plannedEnd: DateTime(2026, 9, 28, 16).toUtc(),
       );
       expect(isShiftOverdue(shift, DateTime(2026, 9, 28, 15, 59), null), isFalse);
@@ -141,7 +142,7 @@ void main() {
     DateTime t(int h) => DateTime.utc(2026, 9, 28, h);
     Shift shift(String id, int from, int? to) => Shift(
         id: id, employeeId: 'e', startedAt: t(from), endedAt: to == null ? null : t(to),
-        openingCash: 0, totalSales: 0, scheduleName: id);
+        openingCash: 0, totalSales: 0, scheduleName: id, cashierName: '');
     Order order(String id, OrderStatus status, int created, {int? paid}) => Order(
         id: id, employeeId: 'e', type: OrderType.dineIn, status: status, createdAt: t(created),
         paidAt: paid == null ? null : t(paid), totalAmount: 100, discount: 0,

@@ -168,6 +168,8 @@ class Shifts extends Table {
   TextColumn get scheduleName => text().withDefault(const Constant(''))();
   /// When the shift is due to end according to its schedule.
   DateTimeColumn get plannedEnd => dateTime().nullable()();
+  /// Cashier name typed when opening the shift; printed on receipts.
+  TextColumn get cashierName => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};

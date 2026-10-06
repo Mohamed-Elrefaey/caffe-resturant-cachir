@@ -96,15 +96,18 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 final groups = groupOrdersByShift(
                   shifts,
                   filtered,
-                ).where((g) => q.isEmpty || g.orders.isNotEmpty).toList();
+                )
+                    // Empty ended shifts only add noise; the running one stays.
+                    .where((g) => g.orders.isNotEmpty || (q.isEmpty && g.shift?.endedAt == null))
+                    .toList();
                 if (groups.isEmpty) {
                   return const Center(child: Text('لا توجد طلبات'));
                 }
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   children: [
-                    for (final (i, g) in groups.indexed)
-                      _ShiftGroup(group: g, expanded: i == 0 || q.isNotEmpty),
+                    for (final g in groups)
+                      _ShiftGroup(group: g, expanded: g.orders.isNotEmpty),
                   ],
                 );
               },
@@ -312,7 +315,9 @@ class _OrderDetailsDialog extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 12),
                     child: Text(
-                      '- ${m.modifierName}',
+                      m.extraPrice > 0
+                          ? '+ ${m.modifierName} (${formatMoney(m.extraPrice)})'
+                          : '- ${m.modifierName}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

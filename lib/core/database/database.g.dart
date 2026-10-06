@@ -2962,6 +2962,18 @@ class $ShiftsTable extends Shifts with TableInfo<$ShiftsTable, Shift> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cashierNameMeta = const VerificationMeta(
+    'cashierName',
+  );
+  @override
+  late final GeneratedColumn<String> cashierName = GeneratedColumn<String>(
+    'cashier_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2974,6 +2986,7 @@ class $ShiftsTable extends Shifts with TableInfo<$ShiftsTable, Shift> {
     scheduleId,
     scheduleName,
     plannedEnd,
+    cashierName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3059,6 +3072,15 @@ class $ShiftsTable extends Shifts with TableInfo<$ShiftsTable, Shift> {
         plannedEnd.isAcceptableOrUnknown(data['planned_end']!, _plannedEndMeta),
       );
     }
+    if (data.containsKey('cashier_name')) {
+      context.handle(
+        _cashierNameMeta,
+        cashierName.isAcceptableOrUnknown(
+          data['cashier_name']!,
+          _cashierNameMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3108,6 +3130,10 @@ class $ShiftsTable extends Shifts with TableInfo<$ShiftsTable, Shift> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}planned_end'],
       ),
+      cashierName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cashier_name'],
+      )!,
     );
   }
 
@@ -3130,6 +3156,9 @@ class Shift extends DataClass implements Insertable<Shift> {
 
   /// When the shift is due to end according to its schedule.
   final DateTime? plannedEnd;
+
+  /// Cashier name typed when opening the shift; printed on receipts.
+  final String cashierName;
   const Shift({
     required this.id,
     required this.employeeId,
@@ -3141,6 +3170,7 @@ class Shift extends DataClass implements Insertable<Shift> {
     this.scheduleId,
     required this.scheduleName,
     this.plannedEnd,
+    required this.cashierName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3163,6 +3193,7 @@ class Shift extends DataClass implements Insertable<Shift> {
     if (!nullToAbsent || plannedEnd != null) {
       map['planned_end'] = Variable<DateTime>(plannedEnd);
     }
+    map['cashier_name'] = Variable<String>(cashierName);
     return map;
   }
 
@@ -3186,6 +3217,7 @@ class Shift extends DataClass implements Insertable<Shift> {
       plannedEnd: plannedEnd == null && nullToAbsent
           ? const Value.absent()
           : Value(plannedEnd),
+      cashierName: Value(cashierName),
     );
   }
 
@@ -3205,6 +3237,7 @@ class Shift extends DataClass implements Insertable<Shift> {
       scheduleId: serializer.fromJson<String?>(json['scheduleId']),
       scheduleName: serializer.fromJson<String>(json['scheduleName']),
       plannedEnd: serializer.fromJson<DateTime?>(json['plannedEnd']),
+      cashierName: serializer.fromJson<String>(json['cashierName']),
     );
   }
   @override
@@ -3221,6 +3254,7 @@ class Shift extends DataClass implements Insertable<Shift> {
       'scheduleId': serializer.toJson<String?>(scheduleId),
       'scheduleName': serializer.toJson<String>(scheduleName),
       'plannedEnd': serializer.toJson<DateTime?>(plannedEnd),
+      'cashierName': serializer.toJson<String>(cashierName),
     };
   }
 
@@ -3235,6 +3269,7 @@ class Shift extends DataClass implements Insertable<Shift> {
     Value<String?> scheduleId = const Value.absent(),
     String? scheduleName,
     Value<DateTime?> plannedEnd = const Value.absent(),
+    String? cashierName,
   }) => Shift(
     id: id ?? this.id,
     employeeId: employeeId ?? this.employeeId,
@@ -3246,6 +3281,7 @@ class Shift extends DataClass implements Insertable<Shift> {
     scheduleId: scheduleId.present ? scheduleId.value : this.scheduleId,
     scheduleName: scheduleName ?? this.scheduleName,
     plannedEnd: plannedEnd.present ? plannedEnd.value : this.plannedEnd,
+    cashierName: cashierName ?? this.cashierName,
   );
   Shift copyWithCompanion(ShiftsCompanion data) {
     return Shift(
@@ -3273,6 +3309,9 @@ class Shift extends DataClass implements Insertable<Shift> {
       plannedEnd: data.plannedEnd.present
           ? data.plannedEnd.value
           : this.plannedEnd,
+      cashierName: data.cashierName.present
+          ? data.cashierName.value
+          : this.cashierName,
     );
   }
 
@@ -3288,7 +3327,8 @@ class Shift extends DataClass implements Insertable<Shift> {
           ..write('totalSales: $totalSales, ')
           ..write('scheduleId: $scheduleId, ')
           ..write('scheduleName: $scheduleName, ')
-          ..write('plannedEnd: $plannedEnd')
+          ..write('plannedEnd: $plannedEnd, ')
+          ..write('cashierName: $cashierName')
           ..write(')'))
         .toString();
   }
@@ -3305,6 +3345,7 @@ class Shift extends DataClass implements Insertable<Shift> {
     scheduleId,
     scheduleName,
     plannedEnd,
+    cashierName,
   );
   @override
   bool operator ==(Object other) =>
@@ -3319,7 +3360,8 @@ class Shift extends DataClass implements Insertable<Shift> {
           other.totalSales == this.totalSales &&
           other.scheduleId == this.scheduleId &&
           other.scheduleName == this.scheduleName &&
-          other.plannedEnd == this.plannedEnd);
+          other.plannedEnd == this.plannedEnd &&
+          other.cashierName == this.cashierName);
 }
 
 class ShiftsCompanion extends UpdateCompanion<Shift> {
@@ -3333,6 +3375,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
   final Value<String?> scheduleId;
   final Value<String> scheduleName;
   final Value<DateTime?> plannedEnd;
+  final Value<String> cashierName;
   final Value<int> rowid;
   const ShiftsCompanion({
     this.id = const Value.absent(),
@@ -3345,6 +3388,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
     this.scheduleId = const Value.absent(),
     this.scheduleName = const Value.absent(),
     this.plannedEnd = const Value.absent(),
+    this.cashierName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ShiftsCompanion.insert({
@@ -3358,6 +3402,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
     this.scheduleId = const Value.absent(),
     this.scheduleName = const Value.absent(),
     this.plannedEnd = const Value.absent(),
+    this.cashierName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        employeeId = Value(employeeId),
@@ -3373,6 +3418,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
     Expression<String>? scheduleId,
     Expression<String>? scheduleName,
     Expression<DateTime>? plannedEnd,
+    Expression<String>? cashierName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3386,6 +3432,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
       if (scheduleId != null) 'schedule_id': scheduleId,
       if (scheduleName != null) 'schedule_name': scheduleName,
       if (plannedEnd != null) 'planned_end': plannedEnd,
+      if (cashierName != null) 'cashier_name': cashierName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3401,6 +3448,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
     Value<String?>? scheduleId,
     Value<String>? scheduleName,
     Value<DateTime?>? plannedEnd,
+    Value<String>? cashierName,
     Value<int>? rowid,
   }) {
     return ShiftsCompanion(
@@ -3414,6 +3462,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
       scheduleId: scheduleId ?? this.scheduleId,
       scheduleName: scheduleName ?? this.scheduleName,
       plannedEnd: plannedEnd ?? this.plannedEnd,
+      cashierName: cashierName ?? this.cashierName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3451,6 +3500,9 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
     if (plannedEnd.present) {
       map['planned_end'] = Variable<DateTime>(plannedEnd.value);
     }
+    if (cashierName.present) {
+      map['cashier_name'] = Variable<String>(cashierName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3470,6 +3522,7 @@ class ShiftsCompanion extends UpdateCompanion<Shift> {
           ..write('scheduleId: $scheduleId, ')
           ..write('scheduleName: $scheduleName, ')
           ..write('plannedEnd: $plannedEnd, ')
+          ..write('cashierName: $cashierName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13736,6 +13789,7 @@ typedef $$ShiftsTableCreateCompanionBuilder =
       Value<String?> scheduleId,
       Value<String> scheduleName,
       Value<DateTime?> plannedEnd,
+      Value<String> cashierName,
       Value<int> rowid,
     });
 typedef $$ShiftsTableUpdateCompanionBuilder =
@@ -13750,6 +13804,7 @@ typedef $$ShiftsTableUpdateCompanionBuilder =
       Value<String?> scheduleId,
       Value<String> scheduleName,
       Value<DateTime?> plannedEnd,
+      Value<String> cashierName,
       Value<int> rowid,
     });
 
@@ -13826,6 +13881,11 @@ class $$ShiftsTableFilterComposer
 
   ColumnFilters<DateTime> get plannedEnd => $composableBuilder(
     column: $table.plannedEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cashierName => $composableBuilder(
+    column: $table.cashierName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13907,6 +13967,11 @@ class $$ShiftsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get cashierName => $composableBuilder(
+    column: $table.cashierName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EmployeesTableOrderingComposer get employeeId {
     final $$EmployeesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -13979,6 +14044,11 @@ class $$ShiftsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get cashierName => $composableBuilder(
+    column: $table.cashierName,
+    builder: (column) => column,
+  );
+
   $$EmployeesTableAnnotationComposer get employeeId {
     final $$EmployeesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14041,6 +14111,7 @@ class $$ShiftsTableTableManager
                 Value<String?> scheduleId = const Value.absent(),
                 Value<String> scheduleName = const Value.absent(),
                 Value<DateTime?> plannedEnd = const Value.absent(),
+                Value<String> cashierName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShiftsCompanion(
                 id: id,
@@ -14053,6 +14124,7 @@ class $$ShiftsTableTableManager
                 scheduleId: scheduleId,
                 scheduleName: scheduleName,
                 plannedEnd: plannedEnd,
+                cashierName: cashierName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14067,6 +14139,7 @@ class $$ShiftsTableTableManager
                 Value<String?> scheduleId = const Value.absent(),
                 Value<String> scheduleName = const Value.absent(),
                 Value<DateTime?> plannedEnd = const Value.absent(),
+                Value<String> cashierName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShiftsCompanion.insert(
                 id: id,
@@ -14079,6 +14152,7 @@ class $$ShiftsTableTableManager
                 scheduleId: scheduleId,
                 scheduleName: scheduleName,
                 plannedEnd: plannedEnd,
+                cashierName: cashierName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

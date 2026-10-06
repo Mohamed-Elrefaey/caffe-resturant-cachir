@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -131,6 +131,14 @@ class AppDatabase extends _$AppDatabase {
           if (from < 8) {
             // ALTER TABLE orders ADD COLUMN service_charge INTEGER NOT NULL DEFAULT 0
             await m.addColumn(orders, orders.serviceCharge);
+          }
+          if (from < 9) {
+            // Older steps may have created the shifts table already at the
+            // current shape, so only add the column when it is missing.
+            final cols = await customSelect('PRAGMA table_info(shifts)').get();
+            if (!cols.any((c) => c.read<String>('name') == 'cashier_name')) {
+              await m.addColumn(shifts, shifts.cashierName);
+            }
           }
         },
       );

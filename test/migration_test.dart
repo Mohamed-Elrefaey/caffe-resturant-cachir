@@ -159,7 +159,7 @@ Future<void> _verifyMigration(File source, Directory work) async {
   await _openWithApp(f);
 
   raw = sql.sqlite3.open(f.path);
-  expect(raw.select('PRAGMA user_version').first.values.first, 8);
+  expect(raw.select('PRAGMA user_version').first.values.first, 9);
   expect(raw.select('SELECT COUNT(*) AS n FROM shift_schedules').first['n'], 3,
       reason: 'default shift slots seeded');
   final afterCols = _columns(raw);
@@ -292,7 +292,7 @@ void main() {
     await _openWithApp(f);
 
     final after = sql.sqlite3.open(f.path);
-    expect(after.select('PRAGMA user_version').first.values.first, 8);
+    expect(after.select('PRAGMA user_version').first.values.first, 9);
     expect(_columns(after)['orders'], contains('service_charge'));
     final row = after.select("SELECT service_charge, total_amount, delivery_fee FROM orders WHERE id = 'o7'").first;
     expect(row['service_charge'], 0);

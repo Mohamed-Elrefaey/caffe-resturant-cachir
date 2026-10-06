@@ -467,6 +467,7 @@ class OrderWorkflowService {
       serviceCharge: o.serviceCharge,
       discount: o.discount,
       tax: (subtotal * o.tax / 10000).round(),
+      taxRate: o.tax,
       total: o.totalAmount,
       paymentMethod: o.paymentMethod,
       cashReceived: o.cashReceived,

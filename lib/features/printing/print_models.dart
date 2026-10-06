@@ -222,6 +222,9 @@ class ReceiptData {
   final int serviceCharge;
   final int discount;
   final int tax;
+
+  /// Tax rate in basis points (1400 = 14%).
+  final int taxRate;
   final int total;
   final PaymentMethod? paymentMethod;
   final int? cashReceived;
@@ -242,6 +245,7 @@ class ReceiptData {
     this.serviceCharge = 0,
     this.discount = 0,
     this.tax = 0,
+    this.taxRate = 0,
     required this.total,
     this.paymentMethod,
     this.cashReceived,

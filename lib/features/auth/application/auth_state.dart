@@ -10,6 +10,13 @@ class AuthState {
   bool get isLoggedIn => employee != null;
   bool get hasOpenShift => shift != null;
 
+  /// Name printed on receipts: the one typed when the shift was opened,
+  /// otherwise the logged-in employee's name.
+  String get cashierName {
+    final typed = shift?.cashierName.trim() ?? '';
+    return typed.isNotEmpty ? typed : employee?.name ?? '';
+  }
+
   AuthState copyWith({
     Employee? employee,
     Shift? shift,
