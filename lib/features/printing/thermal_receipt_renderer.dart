@@ -27,75 +27,99 @@ class ReceiptLabels {
   final bool ar;
 
   String _(String a, String e) => ar ? a : e;
-  String get receipt => _('فاتورة', 'RECEIPT');
-  String get takeawayReceipt => _('فاتورة تيك أواي', 'TAKEAWAY RECEIPT');
-  String get delivery => _('دليفري', 'DELIVERY');
-  String get kitchen => _('المطبخ', 'KITCHEN');
-  String get bar => _('البار', 'BAR');
-  String get dineIn => _('صالة', 'DINE-IN');
-  String get takeaway => _('تيك أواي', 'TAKEAWAY');
-  String get table => _('طاولة', 'TABLE');
+
+  // Titles
+  String get kitchenTicket => _('ريسيت المطبخ', 'KITCHEN TICKET');
+  String get barTicket => _('ريسيت البار', 'BAR TICKET');
+  String get categoryTicket => _('ريسيت القسم', 'STATION TICKET');
+  String get customerReceipt => _('فاتورة العميل', 'CUSTOMER RECEIPT');
+  String get deliveryReceipt => _('فاتورة دليفري', 'DELIVERY RECEIPT');
+  String get shiftReport => _('تقرير جرد الوردية', 'SHIFT REPORT');
+  String get reprint => _('إعادة طباعة', 'REPRINT');
+  String get additionalTicket => _('ريسيت إضافي', 'ADDITIONAL TICKET');
+  String section(String name) =>
+      !ar || name.startsWith('قسم') ? name : 'قسم $name';
+
+  // Order info
+  String get orderNumber => _('رقم الطلب', 'ORDER');
+  String get type => _('النوع', 'TYPE');
+  String get table => _('الطاولة', 'TABLE');
   String get date => _('التاريخ', 'DATE');
   String get time => _('الوقت', 'TIME');
   String get cashier => _('الكاشير', 'CASHIER');
-  String get batch => _('دفعة', 'BATCH');
-  String get items => _('الأصناف', 'ITEMS');
-  String get newOrder => _('طلب جديد', 'NEW ORDER');
-  String get additional => _('إضافة', 'ADDITIONAL');
-  String get reprint => _('إعادة طباعة', 'REPRINT');
+  String get batch => _('الدفعة', 'BATCH');
+  String get dineIn => _('صالة', 'DINE-IN');
+  String get takeaway => _('تيك أواي', 'TAKEAWAY');
+  String get delivery => _('دليفري', 'DELIVERY');
+
+  // Items
   String get item => _('الصنف', 'ITEM');
-  String get qty => _('كمية', 'QTY');
-  String get price => _('سعر', 'PRICE');
+  String get qty => _('الكمية', 'QTY');
+  String get options => _('الاختيارات', 'OPTIONS');
+  String get unitPrice => _('سعر الوحدة', 'PRICE');
   String get total => _('الإجمالي', 'TOTAL');
+  String get note => _('ملاحظة', 'NOTE');
+
+  // Money
   String get subtotal => _('المجموع', 'SUBTOTAL');
-  String get deliveryFee => _('خدمة التوصيل', 'DELIVERY FEE');
-  String get serviceCharge => _('الخدمة', 'SERVICE');
+  String get serviceCharge => _('خدمة الصالة', 'SERVICE');
+  String get deliveryFee => _('رسوم التوصيل', 'DELIVERY FEE');
   String get discount => _('الخصم', 'DISCOUNT');
   String get tax => _('الضريبة', 'TAX');
-  String get payment => _('الدفع', 'PAYMENT');
-  String get status => _('الحالة', 'STATUS');
-  String get paid => _('المدفوع', 'PAID');
-  String get paidStatus => _('مدفوع', 'PAID');
-  String get unpaidStatus => _('غير مدفوع', 'UNPAID');
+  String get paymentMethod => _('طريقة الدفع', 'PAYMENT');
+  String get amountReceived => _('المبلغ المستلم', 'RECEIVED');
+  String get amount => _('المبلغ', 'AMOUNT');
+  String get cash => _('نقدي', 'CASH');
   String get card => _('بطاقة', 'CARD');
   String get change => _('الباقي', 'CHANGE');
-  String get customer => _('العميل', 'CUSTOMER');
+  String get unpaid => _('غير مدفوع', 'UNPAID');
+  String get collection => _('طريقة التحصيل', 'COLLECT');
+  String get onDelivery => _('عند الاستلام', 'ON DELIVERY');
+
+  // Delivery customer
+  String get customerInfo => _('بيانات العميل', 'CUSTOMER');
+  String get name => _('الاسم', 'NAME');
   String get phone => _('التليفون', 'PHONE');
   String get address => _('العنوان', 'ADDRESS');
-  String get notes => _('ملاحظات', 'NOTES');
-  String get note => _('ملاحظة', 'NOTE');
-  String get thankYou => _('شكرًا لكم', 'THANK YOU');
+  String get deliveryNotes => _('ملاحظات التوصيل', 'NOTES');
+
+  // Footer
+  String get thanks => _('شكرًا لكم', 'THANK YOU');
+  String get thankVisit => _('شكرًا لزيارتكم', 'THANK YOU FOR VISITING');
   String get seeYouAgain => _('نتمنى رؤيتكم مرة أخرى', 'WE HOPE TO SEE YOU AGAIN');
-  String get endOfTicket => _('نهاية التذكرة', 'END OF TICKET');
-  String get shiftReport => _('تقرير الوردية', 'SHIFT REPORT');
-  String get shift => _('الوردية', 'SHIFT');
-  String get from => _('من', 'FROM');
-  String get to => _('إلى', 'TO');
+
+  // Shift report
+  String get shiftInfo => _('معلومات الوردية', 'SHIFT');
+  String get shiftName => _('اسم الوردية', 'SHIFT');
+  String get start => _('البداية', 'START');
+  String get end => _('النهاية', 'END');
+  String get sales => _('المبيعات', 'SALES');
+  String get paidCount => _('عدد الطلبات المدفوعة', 'PAID ORDERS');
+  String get totalSales => _('إجمالي المبيعات', 'TOTAL SALES');
+  String get discounts => _('الخصومات', 'DISCOUNTS');
+  String get deliveryFees => _('التوصيل', 'DELIVERY');
+  String get expenses => _('المصروفات', 'EXPENSES');
+  String get carriedOver => _('المرحّل للوردية القادمة', 'CARRIED OVER');
+  String get carriedTotal => _('إجمالي المرحّل', 'CARRIED TOTAL');
   String get paidOrders => _('الطلبات المدفوعة', 'PAID ORDERS');
-  String get carriedOver => _('طلبات مرحّلة للوردية التالية', 'CARRIED OVER');
-  String get cancelledOrders => _('طلبات ملغاة', 'CANCELLED');
+  String get order => _('الطلب', 'ORDER');
+  String get payment => _('الدفع', 'PAYMENT');
+  String get cancelledOrders => _('الطلبات الملغاة', 'CANCELLED');
   String get itemsSold => _('الأصناف المباعة', 'ITEMS SOLD');
-  String get cashDrawer => _('الدرج', 'CASH DRAWER');
+  String get cashDrawer => _('جرد الدرج', 'CASH DRAWER');
   String get openingCash => _('الرصيد الافتتاحي', 'OPENING');
-  String get cashSales => _('مبيعات نقدية', 'CASH SALES');
-  String get cardSales => _('مبيعات بطاقة', 'CARD SALES');
-  String get expenses => _('مصروفات', 'EXPENSES');
   String get expected => _('المتوقع', 'EXPECTED');
   String get counted => _('الفعلي', 'COUNTED');
-  String get difference => _('الفرق', 'DIFFERENCE');
-  String get ordersCount => _('عدد الطلبات', 'ORDERS');
+  String get shortage => _('العجز', 'SHORTAGE');
+  String get surplus => _('الزيادة', 'SURPLUS');
+  String get balanced => _('العجز / الزيادة', 'DIFFERENCE');
   String get none => _('لا يوجد', 'NONE');
-  String get tel => _('تليفون', 'Tel');
-  String get whatsapp => 'WhatsApp';
-  String get website => _('الموقع', 'Web');
-  String get taxNo => _('الرقم الضريبي', 'TAX NO');
-  String get cr => _('سجل تجاري', 'C.R.');
 
-  /// '#' is omitted in Arabic: bidi reordering would misplace it.
-  String orderNo(int n) {
-    final num = n.toString().padLeft(5, '0');
-    return ar ? 'طلب رقم $num' : 'ORDER #$num';
-  }
+  // Header
+  String get taxNo => _('الرقم الضريبي', 'TAX NO');
+  String get cr => _('السجل التجاري', 'C.R.');
+
+  String orderNo(int n) => '#$n';
 
   String orderType(OrderType t) => switch (t) {
         OrderType.dineIn => dineIn,
@@ -104,7 +128,7 @@ class ReceiptLabels {
       };
 
   String method(PaymentMethod? m) => switch (m) {
-        PaymentMethod.cash => _('نقدي', 'CASH'),
+        PaymentMethod.cash => cash,
         PaymentMethod.card => card,
         PaymentMethod.split => _('نقدي + بطاقة', 'CASH + CARD'),
         null => '-',
@@ -115,8 +139,23 @@ final _arabic = RegExp(r'[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]');
 
 String formatAmount(int piastres) => (piastres / 100).toStringAsFixed(2);
 
-/// Thermal receipt design system. Takes ready-made data models plus a
-/// printer profile and produces a roll-width PDF page sized to its content.
+/// Amount with thousands separators (1,234.50) for the shift report.
+String formatGrouped(int piastres) {
+  final s = formatAmount(piastres.abs());
+  final dot = s.indexOf('.');
+  final whole = s.substring(0, dot);
+  final buf = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) buf.write(',');
+    buf.write(whole[i]);
+  }
+  return '${piastres < 0 ? '-' : ''}$buf${s.substring(dot)}';
+}
+
+/// Thermal receipt design system. Every receipt shares one structure:
+/// header (shop identity) → reprint mark → title → order info grid →
+/// content → totals → footer. Takes ready-made data models plus a printer
+/// profile and produces a roll-width PDF page sized to its content.
 class ThermalReceiptRenderer {
   ThermalReceiptRenderer({
     required this.restaurant,
@@ -131,6 +170,7 @@ class ThermalReceiptRenderer {
   final ReceiptLabels labels;
 
   bool get _rtl => labels.ar;
+  bool get _wide => profile.paper.showUnitPrice;
   double _s(double pt) => pt * profile.paper.scale;
   double get _mm => PdfPageFormat.mm * profile.paper.scale;
 
@@ -141,11 +181,17 @@ class ThermalReceiptRenderer {
 
   Future<pw.Document> renderCustomerReceipt(ReceiptData d) => _page([
         ...renderRestaurantHeader(customer: true),
-        _banner(d.orderType == OrderType.takeaway ? labels.takeawayReceipt : labels.receipt,
-            size: 13),
-        ...renderOrderHeader(d.orderNumber, d.orderType, d.tableName, station: false),
-        if (d.isReprint) _banner(labels.reprint, size: 10, inverted: false),
-        ..._meta(d.dateTime, d.cashier),
+        if (d.isReprint) renderReprintMark(),
+        renderTitle(labels.customerReceipt),
+        renderInfoGrid([
+          (labels.orderNumber, labels.orderNo(d.orderNumber)),
+          (labels.type, labels.orderType(d.orderType)),
+          if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
+            (labels.table, _tableText(d.tableName)),
+          (labels.date, _date(d.dateTime)),
+          (labels.time, _time(d.dateTime)),
+          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+        ]),
         renderSeparator(),
         ...renderReceiptItems(d.lines),
         renderSeparator(),
@@ -157,78 +203,99 @@ class ThermalReceiptRenderer {
 
   Future<pw.Document> renderDeliveryReceipt(ReceiptData d) => _page([
         ...renderRestaurantHeader(customer: true),
-        _banner(labels.delivery, size: 24),
-        _center(labels.orderNo(d.orderNumber), _fit(labels.orderNo(d.orderNumber), _s(20)),
-            bold: true),
-        if (d.isReprint) _banner(labels.reprint, size: 10, inverted: false),
-        ..._meta(d.dateTime, d.cashier),
-        renderSeparator(solid: true),
+        if (d.isReprint) renderReprintMark(),
+        renderTitle(labels.deliveryReceipt),
+        renderInfoGrid([
+          (labels.orderNumber, labels.orderNo(d.orderNumber)),
+          (labels.type, labels.delivery),
+          (labels.date, _date(d.dateTime)),
+          (labels.time, _time(d.dateTime)),
+          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+        ]),
         ...renderDeliveryInfo(d.delivery ?? const DeliveryInfo()),
-        renderSeparator(solid: true),
         ...renderReceiptItems(d.lines),
         renderSeparator(),
         ...renderTotals(d),
         renderSeparator(),
-        _kv(labels.payment, labels.method(d.paymentMethod), bold: true),
-        _kv(labels.status, d.isPaid ? labels.paidStatus : labels.unpaidStatus,
-            bold: true, size: 12),
+        if (d.isPaid) ...renderPayment(d) else ...[
+          _banner(labels.unpaid, size: 14),
+          _kv(labels.collection, labels.onDelivery, bold: true),
+        ],
         ...renderFooter(customer: true),
       ]);
 
   /// End-of-shift count (جرد) on the cashier printer.
   Future<pw.Document> renderShiftReport(ShiftReportData r, {int? countedCash}) {
     final t = r.totals;
-    List<pw.Widget> orders(String title, List<ShiftOrderLine> list, {bool method = false}) => [
-          renderSeparator(solid: true),
-          _text('$title (${list.length})', _s(11), bold: true),
-          if (list.isEmpty) _text(labels.none, _s(9)),
-          for (final o in list)
-            _kv('#${o.orderNumber}  ${o.label}',
-                '${method ? '${labels.method(o.method)}  ' : ''}${formatAmount(o.amount)}',
-                size: 9),
-        ];
+    final diff = countedCash == null ? null : countedCash - t.expectedCash;
     return _page([
       ...renderRestaurantHeader(customer: false),
-      _banner(labels.shiftReport, size: 15),
-      if (r.shift.scheduleName.isNotEmpty) _center(r.shift.scheduleName, _s(12), bold: true),
-      _kv(labels.cashier, r.employeeName, size: 9),
-      _kv(labels.from, '${_date(r.shift.startedAt)} ${_time(r.shift.startedAt)}', size: 9),
-      _kv(labels.to, '${_date(r.until)} ${_time(r.until)}', size: 9),
-      renderSeparator(solid: true),
-      _kv(labels.ordersCount, '${t.paidOrders}', bold: true),
-      _kv(labels.total, formatAmount(t.totalSales), bold: true, size: 13),
-      _kv(labels.cashSales, formatAmount(t.cashSales)),
-      _kv(labels.cardSales, formatAmount(t.cardSales)),
-      _kv(labels.discount, formatAmount(t.discounts)),
-      _kv(labels.deliveryFee, formatAmount(t.deliveryFees)),
-      if (t.serviceCharges > 0) _kv(labels.serviceCharge, formatAmount(t.serviceCharges)),
-      ...orders(labels.paidOrders, r.paid, method: true),
-      ...orders(labels.carriedOver, r.carriedOver),
-      ...orders(labels.cancelledOrders, r.cancelled),
-      renderSeparator(solid: true),
-      _text(labels.itemsSold, _s(11), bold: true),
+      renderTitle(labels.shiftReport),
+      renderSectionTitle(labels.shiftInfo, first: true),
+      if (r.shift.scheduleName.isNotEmpty) _kv(labels.shiftName, r.shift.scheduleName),
+      _kv(labels.start, '${_date(r.shift.startedAt)}  ${_time(r.shift.startedAt)}'),
+      _kv(labels.end, '${_date(r.until)}  ${_time(r.until)}'),
+      _kv(labels.cashier, r.employeeName),
+
+      renderSectionTitle(labels.sales),
+      _kv(labels.paidCount, '${t.paidOrders}'),
+      _kv(labels.cash, formatGrouped(t.cashSales)),
+      _kv(labels.card, formatGrouped(t.cardSales)),
+      _kv(labels.totalSales, formatGrouped(t.totalSales), bold: true, size: 12),
+      _kv(labels.discounts, formatGrouped(t.discounts)),
+      _kv(labels.deliveryFees, formatGrouped(t.deliveryFees)),
+      if (t.serviceCharges > 0) _kv(labels.serviceCharge, formatGrouped(t.serviceCharges)),
+      _kv(labels.expenses, formatGrouped(t.expenses)),
+
+      renderSectionTitle(labels.carriedOver),
+      if (r.carriedOver.isEmpty) _text(labels.none, _s(9)),
+      for (final o in r.carriedOver)
+        _kv('${labels.orderNo(o.orderNumber)} — ${o.label}', formatGrouped(o.amount), size: 9.5),
+      if (r.carriedOver.isNotEmpty)
+        _kv(labels.carriedTotal, formatGrouped(r.carriedOverValue), bold: true),
+
+      renderSectionTitle(labels.paidOrders),
+      if (r.paid.isEmpty)
+        _text(labels.none, _s(9))
+      else ...[
+        _row3(labels.order, labels.payment, labels.amount, bold: true),
+        for (final o in r.paid)
+          _row3(labels.orderNo(o.orderNumber), labels.method(o.method), formatGrouped(o.amount)),
+      ],
+
+      renderSectionTitle(labels.cancelledOrders),
+      if (r.cancelled.isEmpty) _text(labels.none, _s(9)),
+      for (final o in r.cancelled)
+        _kv('${labels.orderNo(o.orderNumber)} — ${o.label}', formatGrouped(o.amount), size: 9.5),
+
+      renderSectionTitle(labels.itemsSold),
       if (r.itemsSold.isEmpty) _text(labels.none, _s(9)),
-      for (final e in r.itemsSold.entries) _kv(e.key, '${e.value}', size: 9),
+      for (final e in r.itemsSold.entries) _kv(e.key, '${e.value}', size: 9.5),
+
+      renderSectionTitle(labels.cashDrawer),
+      _kv(labels.openingCash, formatGrouped(t.openingCash)),
+      _kv('+ ${labels.cash}', formatGrouped(t.cashSales)),
+      _kv('− ${labels.expenses}', formatGrouped(t.expenses)),
       renderSeparator(solid: true),
-      _text(labels.cashDrawer, _s(11), bold: true),
-      _kv(labels.openingCash, formatAmount(t.openingCash)),
-      _kv(labels.cashSales, formatAmount(t.cashSales)),
-      _kv(labels.expenses, '-${formatAmount(t.expenses)}'),
-      _kv(labels.expected, formatAmount(t.expectedCash), bold: true),
-      if (countedCash != null) ...[
-        _kv(labels.counted, formatAmount(countedCash), bold: true),
-        _kv(labels.difference, formatAmount(countedCash - t.expectedCash), bold: true),
+      _kv(labels.expected, formatGrouped(t.expectedCash), bold: true),
+      if (countedCash != null && diff != null) ...[
+        _kv(labels.counted, formatGrouped(countedCash), bold: true),
+        renderSeparator(solid: true),
+        _kv(diff == 0 ? labels.balanced : (diff < 0 ? labels.shortage : labels.surplus),
+            formatGrouped(diff.abs()),
+            bold: true, size: 13),
       ],
       ...renderFooter(customer: false),
     ]);
   }
 
-  Future<pw.Document> renderKitchenTicket(TicketData d) => _station(d, labels.kitchen);
+  Future<pw.Document> renderKitchenTicket(TicketData d) => _station(d, labels.kitchenTicket);
 
-  Future<pw.Document> renderBarTicket(TicketData d) => _station(d, labels.bar);
+  Future<pw.Document> renderBarTicket(TicketData d) => _station(d, labels.barTicket);
 
-  Future<pw.Document> renderCategoryTicket(TicketData d) =>
-      _station(d, d.stationName.isEmpty ? labels.kitchen : d.stationName);
+  Future<pw.Document> renderCategoryTicket(TicketData d) => d.stationName.isEmpty
+      ? _station(d, labels.kitchenTicket)
+      : _station(d, labels.categoryTicket, section: labels.section(d.stationName));
 
   Future<pw.Document> renderTicket(TicketData d) => switch (d.kind) {
         TicketKind.kitchen => renderKitchenTicket(d),
@@ -236,97 +303,150 @@ class ThermalReceiptRenderer {
         TicketKind.category => renderCategoryTicket(d),
       };
 
-  Future<pw.Document> _station(TicketData d, String station) {
-    final status = d.isAdditional ? labels.additional : labels.newOrder;
-    return _page([
-      ...renderRestaurantHeader(customer: false),
-      _banner(station.toUpperCase(), size: 15),
-      ...renderOrderHeader(d.orderNumber, d.orderType, d.tableName, station: true),
-      if (d.isReprint) _banner(labels.reprint, size: 11, inverted: false),
-      ..._meta(d.dateTime, d.cashier, date: false),
-      _kv(labels.batch, '#${d.batchNumber.toString().padLeft(3, '0')}', bold: true, size: 11),
-      _banner(status, size: 13, inverted: d.isAdditional),
-      renderSeparator(solid: true),
-      ...renderItems(d.lines),
-      renderSeparator(solid: true),
-      _center(status, _s(11), bold: true),
-      ...renderFooter(customer: false),
-    ]);
-  }
+  /// Preparation ticket — never shows prices, totals or payment.
+  Future<pw.Document> _station(TicketData d, String title, {String? section}) => _page([
+        ...renderRestaurantHeader(customer: false),
+        if (d.isReprint) renderReprintMark(),
+        renderTitle(title),
+        if (section != null) _center(section, _fit(section, _s(18)), bold: true),
+        if (d.isAdditional)
+          _banner('${labels.additionalTicket} — ${labels.batch} ${d.batchNumber}', size: 12),
+        renderInfoGrid([
+          (labels.orderNumber, labels.orderNo(d.orderNumber)),
+          if (d.orderType != null) (labels.type, labels.orderType(d.orderType!)),
+          if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
+            (labels.table, _tableText(d.tableName)),
+          (labels.date, _date(d.dateTime)),
+          (labels.time, _time(d.dateTime)),
+          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+          (labels.batch, '${d.batchNumber}'),
+        ]),
+        renderSeparator(),
+        ...renderItems(d.lines),
+        ...renderFooter(customer: false),
+      ]);
 
   // ── Building blocks ──────────────────────────────────────────────────────
 
-  /// Logo, name, address lines, phones and optional contacts. Only fields that
-  /// exist are printed; a missing logo takes no space.
+  /// Logo, name, address, contacts, tax and C.R. Only fields that exist are
+  /// printed; a missing value takes no space. Preparation tickets get a
+  /// smaller header so the order itself stays the focus.
   List<pw.Widget> renderRestaurantHeader({required bool customer}) {
     final r = restaurant;
+    final small = _s(customer ? 8.5 : 7.5);
     final showLogo = r.logoBytes != null &&
         profile.supportsLogo &&
         (customer || profile.logoOnStationTickets);
+    final contacts = [
+      ...r.phones,
+      if (r.whatsapp.isNotEmpty && !r.phones.contains(r.whatsapp)) 'WhatsApp ${r.whatsapp}',
+    ];
+    final social = [
+      if (r.website.isNotEmpty) r.website,
+      if (r.facebook.isNotEmpty) r.facebook,
+      if (r.instagram.isNotEmpty) r.instagram,
+    ];
     return [
       if (showLogo) ?_logo(r.logoBytes!, compact: !customer),
-      if (r.name.isNotEmpty) _center(r.name, _s(customer ? 16 : 12), bold: true),
-      for (final line in r.addressLines) _center(line, _s(8.5)),
-      for (final p in r.phones) _center('${labels.tel}: $p', _s(8.5)),
-      if (r.whatsapp.isNotEmpty) _center('${labels.whatsapp}: ${r.whatsapp}', _s(8.5)),
-      if (r.website.isNotEmpty) _center('${labels.website}: ${r.website}', _s(8.5)),
-      if (customer && r.taxNumber.isNotEmpty) _center('${labels.taxNo}: ${r.taxNumber}', _s(8)),
-      if (customer && r.commercialRegistration.isNotEmpty)
-        _center('${labels.cr}: ${r.commercialRegistration}', _s(8)),
-      renderSeparator(double: true),
+      if (r.name.isNotEmpty) _center(r.name, _s(customer ? 16 : 13), bold: true),
+      for (final line in r.addressLines) _center(line, small),
+      if (contacts.isNotEmpty) _center(contacts.join('  •  '), small),
+      if (social.isNotEmpty) _center(social.join('  •  '), small),
+      if (r.taxNumber.isNotEmpty) _center('${labels.taxNo}: ${r.taxNumber}', small),
+      if (r.commercialRegistration.isNotEmpty)
+        _center('${labels.cr}: ${r.commercialRegistration}', small),
+      renderSeparator(),
     ];
   }
 
-  /// ORDER #, the order type directly under it, then the table (dine-in).
-  List<pw.Widget> renderOrderHeader(int number, OrderType? type, String table,
-          {required bool station}) =>
-      [
-        _center(labels.orderNo(number), _fit(labels.orderNo(number), _s(station ? 28 : 15)),
-            bold: true),
-        if (type != null) renderOrderType(type, big: station),
-        if (type == OrderType.dineIn && table.isNotEmpty)
-          _center(_tableText(table), _s(station ? 20 : 13), bold: true),
-      ];
+  /// Bold, larger-than-normal mark so staff instantly see it's not a new order.
+  pw.Widget renderReprintMark() => _banner(labels.reprint, size: 14, inverted: false);
 
-  pw.Widget renderOrderType(OrderType type, {required bool big}) =>
-      _banner(labels.orderType(type), size: big ? 14 : 11, inverted: big);
+  pw.Widget renderTitle(String title) => pw.Padding(
+        padding: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
+        child: _center(title, _fit(title, _s(15)), bold: true),
+      );
 
-  /// Kitchen/bar/category items: big "2x NAME"; sizes, extras and notes are
-  /// indented under the name so they never merge with it.
-  List<pw.Widget> renderItems(List<TicketLine> lines) => [
-        _text(labels.items, _s(9), bold: true),
-        for (final (i, l) in lines.indexed) ...[
-          if (i > 0) renderSeparator(),
-          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.SizedBox(
-              width: _cols(5),
-              child: _text('${l.quantity}x', _s(15), bold: true, dir: pw.TextDirection.ltr),
-            ),
-            pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-                _text(l.name.toUpperCase(), _s(15), bold: true),
-                ...renderModifiers(l.modifiers, size: 12),
-                if (l.notes.isNotEmpty) ...[
-                  _text('${labels.note}:', _s(10), bold: true),
-                  _text(l.notes.toUpperCase(), _s(12), bold: true),
-                ],
-              ]),
-            ),
-          ]),
+  pw.Widget renderSectionTitle(String title, {bool first = false}) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          if (!first) renderSeparator(solid: true),
+          pw.Padding(
+            padding: pw.EdgeInsets.only(bottom: 0.6 * _mm),
+            child: _text(title, _s(11), bold: true),
+          ),
         ],
-      ];
+      );
 
-  /// Choices (sizes) print as the plain value; extras as "+ value".
-  List<pw.Widget> renderModifiers(List<PrintModifier> mods, {double size = 10}) => [
-        for (final m in mods)
-          _text(m.isExtra ? '+ ${m.name.toUpperCase()}' : m.name.toUpperCase(), _s(size),
-              bold: true),
-      ];
+  /// Order details as a two-column grid of "label: value" cells.
+  pw.Widget renderInfoGrid(List<(String, String)> cells) {
+    pw.Widget cell((String, String)? c) => pw.Expanded(
+          child: c == null
+              ? pw.SizedBox()
+              : pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  _text('${c.$1}:', _s(8.5), bold: true),
+                  pw.SizedBox(width: 1 * _mm),
+                  pw.Expanded(child: _text(c.$2, _s(9.5), bold: true)),
+                ]),
+        );
+    return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < cells.length; i += 2)
+        pw.Padding(
+          padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
+          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            cell(cells[i]),
+            pw.SizedBox(width: 2 * _mm),
+            cell(i + 1 < cells.length ? cells[i + 1] : null),
+          ]),
+        ),
+    ]);
+  }
 
-  /// ITEM | QTY | PRICE (80mm only) | TOTAL, sized in printer characters.
-  /// Long names wrap inside ITEM; numbers keep their columns.
+  /// Preparation items: ITEM | QTY | OPTIONS on 80mm. On 58mm the options
+  /// drop under the item name. Item notes follow the item.
+  List<pw.Widget> renderItems(List<TicketLine> lines) {
+    List<pw.Widget> mods(TicketLine l) => [
+          for (final m in l.modifiers)
+            _text(m.isExtra ? '+ ${m.name}' : m.name, _s(10.5), bold: true),
+          if (l.notes.isNotEmpty) _text('${labels.note}: ${l.notes}', _s(10), bold: true),
+        ];
+    pw.Widget header() => pw.Row(children: [
+          pw.Expanded(child: _text(labels.item, _s(9), bold: true)),
+          pw.SizedBox(width: _cols(6), child: _num(labels.qty, 9, bold: true, center: true)),
+          if (_wide) pw.SizedBox(width: _cols(18), child: pw.Padding(
+                  padding: pw.EdgeInsets.symmetric(horizontal: 1 * _mm),
+                  child: _text(labels.options, _s(9), bold: true))),
+        ]);
+    return [
+      header(),
+      renderSeparator(),
+      for (final (i, l) in lines.indexed) ...[
+        if (i > 0) renderSeparator(),
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Expanded(
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+              _text(l.name, _s(13), bold: true),
+              if (!_wide) ...mods(l),
+            ]),
+          ),
+          pw.SizedBox(width: _cols(6), child: _num('${l.quantity}', 14, bold: true, center: true)),
+          if (_wide)
+            pw.SizedBox(
+              width: _cols(18),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: l.modifiers.isEmpty && l.notes.isEmpty ? [_text('-', _s(10))] : mods(l),
+              ),
+            ),
+        ]),
+      ],
+      renderSeparator(),
+    ];
+  }
+
+  /// ITEM | QTY | UNIT PRICE (80mm only) | TOTAL, sized in printer characters.
+  /// Long names wrap inside ITEM; extras print under the item with their price.
   List<pw.Widget> renderReceiptItems(List<ReceiptLine> lines) {
-    final showPrice = profile.paper.showUnitPrice;
     pw.Widget row(String name, String qty, String price, String total,
             {bool bold = false, double size = 9.5, List<pw.Widget> under = const []}) =>
         pw.Padding(
@@ -338,14 +458,14 @@ class ThermalReceiptRenderer {
                 children: [_text(name, _s(size), bold: bold), ...under],
               ),
             ),
-            pw.SizedBox(width: _cols(4), child: _num(qty, size, bold: bold, center: true)),
-            if (showPrice) pw.SizedBox(width: _cols(9), child: _num(price, size, bold: bold)),
+            pw.SizedBox(width: _cols(6), child: _num(qty, size, bold: bold, center: true)),
+            if (_wide) pw.SizedBox(width: _cols(10), child: _num(price, size, bold: bold)),
             pw.SizedBox(width: _cols(10), child: _num(total, size, bold: bold)),
           ]),
         );
 
     return [
-      row(labels.item, labels.qty, labels.price, labels.total, bold: true, size: 8.5),
+      row(labels.item, labels.qty, labels.unitPrice, labels.total, bold: true, size: 8.5),
       renderSeparator(),
       for (final l in lines)
         row(
@@ -357,7 +477,7 @@ class ThermalReceiptRenderer {
             for (final m in l.modifiers)
               _text(
                   m.isExtra
-                      ? '+ ${m.name}${m.extraPrice > 0 ? ' (${formatAmount(m.extraPrice)})' : ''}'
+                      ? '+ ${m.name}${m.extraPrice > 0 ? ' — ${formatAmount(m.extraPrice)}' : ''}'
                       : m.name,
                   _s(8.5)),
             if (l.notes.isNotEmpty) _text('${labels.note}: ${l.notes}', _s(8.5)),
@@ -368,87 +488,93 @@ class ThermalReceiptRenderer {
 
   List<pw.Widget> renderTotals(ReceiptData d) => [
         _kv(labels.subtotal, formatAmount(d.subtotal)),
-        if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
         if (d.serviceCharge > 0) _kv(labels.serviceCharge, formatAmount(d.serviceCharge)),
-        _kv(labels.discount, d.discount > 0 ? '-${formatAmount(d.discount)}' : formatAmount(0)),
+        if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
+        _kv(labels.discount, formatAmount(d.discount)),
         _kv(labels.tax, formatAmount(d.tax)),
         renderSeparator(solid: true),
         _kv(labels.total,
             '${formatAmount(d.total)}${restaurant.currencySymbol.isEmpty ? '' : ' ${restaurant.currencySymbol}'}',
-            bold: true, size: 14),
+            bold: true, size: 15),
       ];
 
   List<pw.Widget> renderPayment(ReceiptData d) => [
-        _kv(labels.payment, labels.method(d.paymentMethod), bold: true),
-        if (d.cashReceived != null)
-          _kv(labels.paid, formatAmount(d.cashReceived!))
-        else if (d.paymentMethod == PaymentMethod.card)
-          _kv(labels.paid, formatAmount(d.cardReceived ?? d.total)),
-        if (d.paymentMethod == PaymentMethod.split && (d.cardReceived ?? 0) > 0)
-          _kv(labels.card, formatAmount(d.cardReceived!)),
+        _kv(labels.paymentMethod, labels.method(d.paymentMethod), bold: true),
+        ...switch (d.paymentMethod) {
+          PaymentMethod.card => [_kv(labels.amount, formatAmount(d.cardReceived ?? d.total))],
+          PaymentMethod.split => [
+              _kv(labels.cash, formatAmount(d.cashReceived ?? 0)),
+              _kv(labels.card, formatAmount(d.cardReceived ?? 0)),
+            ],
+          _ => [if (d.cashReceived != null) _kv(labels.amountReceived, formatAmount(d.cashReceived!))],
+        },
         if (d.change != null) _kv(labels.change, formatAmount(d.change!), bold: true),
       ];
 
-  /// Customer block of the delivery receipt; empty fields print nothing.
+  /// Customer box of the delivery receipt; empty fields print nothing.
   List<pw.Widget> renderDeliveryInfo(DeliveryInfo i) {
-    pw.Widget field(String label, String value, double size) => pw.Padding(
-          padding: pw.EdgeInsets.only(bottom: 0.8 * _mm),
-          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-            _text(label, _s(8.5), bold: true),
-            _text(value, _s(size), bold: true),
-          ]),
-        );
+    final fields = [
+      (labels.name, i.name),
+      (labels.phone, i.phone),
+      (labels.address, i.address),
+      (labels.deliveryNotes, i.notes),
+    ].where((f) => f.$2.trim().isNotEmpty).toList();
+    if (fields.isEmpty) return [renderSeparator()];
     return [
-      for (final (label, value, size) in [
-        (labels.customer, i.name, 13.0),
-        (labels.phone, i.phone, 13.0),
-        (labels.address, i.address, 12.0),
-        (labels.notes, i.notes, 11.0),
-      ])
-        if (value.trim().isNotEmpty) field(label, value.trim(), size),
+      pw.Container(
+        margin: pw.EdgeInsets.symmetric(vertical: 1.2 * _mm),
+        padding: pw.EdgeInsets.all(1.5 * _mm),
+        decoration: pw.BoxDecoration(
+          border: pw.Border.all(width: 1, style: pw.BorderStyle.dashed),
+          borderRadius: pw.BorderRadius.circular(1.5 * _mm),
+        ),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          _text(labels.customerInfo, _s(11), bold: true),
+          pw.SizedBox(height: 0.8 * _mm),
+          for (final (k, v) in fields)
+            pw.Padding(
+              padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
+              child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.SizedBox(width: _cols(_wide ? 17 : 12), child: _text('$k:', _s(9), bold: true)),
+                pw.Expanded(child: _text(v.trim(), _s(10.5), bold: true)),
+              ]),
+            ),
+        ]),
+      ),
     ];
   }
 
+  /// Customer receipts thank the guest with the message from settings;
+  /// tickets and reports end with a short thank-you.
   List<pw.Widget> renderFooter({required bool customer}) {
-    final r = restaurant;
-    if (!customer) {
-      return [
-        _center('— ${labels.endOfTicket} —', _s(8)),
-        pw.SizedBox(height: 3 * _mm),
-      ];
-    }
+    final msg = restaurant.footerMessage.trim();
     return [
-      pw.SizedBox(height: 2 * _mm),
-      _center(labels.thankYou, _s(13), bold: true),
-      _center(labels.seeYouAgain, _s(9.5), bold: true),
-      if (r.footerMessage.isNotEmpty &&
-          r.footerMessage != labels.thankYou &&
-          r.footerMessage != labels.seeYouAgain)
-        _center(r.footerMessage, _s(9)),
-      if (r.facebook.isNotEmpty || r.instagram.isNotEmpty) renderSeparator(),
-      if (r.facebook.isNotEmpty) _center('Facebook: ${r.facebook}', _s(8)),
-      if (r.instagram.isNotEmpty) _center('Instagram: ${r.instagram}', _s(8)),
+      pw.SizedBox(height: 1.5 * _mm),
+      if (customer) ...[
+        _center(labels.thankVisit, _s(13), bold: true),
+        _center(msg.isNotEmpty && msg != labels.thankVisit ? msg : labels.seeYouAgain, _s(9.5)),
+      ] else
+        _center('—— ${labels.thanks} ——', _s(10), bold: true),
       pw.SizedBox(height: 3 * _mm),
     ];
   }
 
-  pw.Widget renderSeparator({bool solid = false, bool double = false}) => double
-      ? pw.Container(
-          margin: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
-          height: 1.6 * _mm,
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(
-              top: pw.BorderSide(width: 1),
-              bottom: pw.BorderSide(width: 1),
-            ),
-          ),
-        )
-      : pw.Divider(
-          height: 2.2 * _mm,
-          thickness: solid ? 1.2 : 0.8,
-          color: PdfColors.black,
-          borderStyle: solid ? pw.BorderStyle.solid : pw.BorderStyle.dashed,
-        );
+  pw.Widget renderSeparator({bool solid = false}) => pw.Divider(
+        height: 2.2 * _mm,
+        thickness: solid ? 1.2 : 0.8,
+        color: PdfColors.black,
+        borderStyle: solid ? pw.BorderStyle.solid : pw.BorderStyle.dashed,
+      );
+
+  /// Three-column row (order | method | amount) for the shift report.
+  pw.Widget _row3(String a, String b, String c, {bool bold = false}) => pw.Padding(
+        padding: pw.EdgeInsets.symmetric(vertical: 0.3 * _mm),
+        child: pw.Row(children: [
+          pw.Expanded(child: _text(a, _s(9.5), bold: bold)),
+          pw.SizedBox(width: _cols(12), child: _text(b, _s(9.5), bold: bold, align: pw.TextAlign.center)),
+          pw.SizedBox(width: _cols(12), child: _num(c, 9.5, bold: bold)),
+        ]),
+      );
 
   // ── Primitives ───────────────────────────────────────────────────────────
 
@@ -485,12 +611,6 @@ class ThermalReceiptRenderer {
       child: pw.Center(child: pw.Image(image, width: w * scale, height: h * scale)),
     );
   }
-
-  List<pw.Widget> _meta(DateTime dt, String cashier, {bool date = true}) => [
-        if (date) _kv(labels.date, _date(dt), size: 9),
-        _kv(labels.time, _time(dt), size: 9),
-        if (cashier.isNotEmpty) _kv(labels.cashier, cashier, size: 9),
-      ];
 
   pw.TextDirection _dirOf(String s) =>
       _arabic.hasMatch(s) ? pw.TextDirection.rtl : pw.TextDirection.ltr;

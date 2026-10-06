@@ -850,7 +850,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       return;
     }
     if (r.failed > 0) {
-      _snack('⚠ تم الإرسال لكن فشلت طباعة ${r.failed} تذكرة — تأكد من توصيل الطابعة',
+      _snack('⚠ تم الإرسال لكن فشلت طباعة ${r.failed} ريسيت — تأكد من توصيل الطابعة',
           error: true);
     } else {
       _snack('✅ تم إرسال ${r.batch!.batchNumber == 1 ? 'الطلب' : 'الإضافة'} للمطبخ');
