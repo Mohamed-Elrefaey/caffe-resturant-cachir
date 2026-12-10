@@ -6,6 +6,8 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/utils/money.dart';
 import 'reports_providers.dart';
 
+const bool _demoMode = bool.fromEnvironment('DEMO_MODE');
+
 pw.Font? _reportFont;
 
 Future<pw.Font> _loadFont() async {
@@ -69,6 +71,7 @@ Future<void> exportReportPdf({
     ),
   );
 
+  if (_demoMode) return;
   await Printing.layoutPdf(onLayout: (format) async => doc.save());
 }
 
