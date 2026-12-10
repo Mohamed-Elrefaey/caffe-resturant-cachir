@@ -1,92 +1,106 @@
-# Café POS — نظام نقاط بيع للكافيهات والمطاعم
+# Café POS
 
-تطبيق سطح مكتب (Windows) مبني بـ Flutter، يعمل بالكامل بدون إنترنت، وبيخزن كل البيانات محليًا في قاعدة بيانات SQLite على الجهاز.
+Offline point of sale for cafés and restaurants, built with Flutter for Windows. Everything runs on the machine: no internet, no server, all data in a local SQLite database.
 
-## التقنيات المستخدمة
+![logo](assets/branding/logo.png)
 
-| الطبقة | التقنية |
+## What it does
+
+- Point of sale with categories, products and modifiers, takeaway and dine-in
+- Floor plan with areas and tables, table status and transfers
+- Kitchen screen for incoming orders
+- Reservations, customers, employees and expenses
+- Reports over sales, products and shifts
+- Menu management (sections, tables, categories, products)
+- Thermal receipt printing through the Windows printer driver
+- Settings with SQLite backup and restore
+
+## Roles
+
+| Screen | Admin | Branch manager | Cashier | Waiter |
+|---|:---:|:---:|:---:|:---:|
+| POS / takeaway | yes | yes | yes | no |
+| Tables | yes | yes | yes | yes |
+| Orders | yes | yes | yes | yes (no payment) |
+| Reservations | yes | yes | yes | yes |
+| Kitchen screen | yes | yes | yes | yes |
+| Payment and printing | yes | yes | yes | no |
+| Reports | yes | yes | no | no |
+| Expenses | yes | yes | no | no |
+| Menu management | yes | no | no | no |
+| Employees | yes | no | no | no |
+| Settings and backup | yes | no | no | no |
+
+## Keyboard shortcuts
+
+| Key | Action |
 |---|---|
-| الواجهة | Flutter (Windows Desktop) |
-| إدارة الحالة | Riverpod |
-| قاعدة البيانات | SQLite عبر Drift |
-| الطباعة | pdf + printing |
-| التنقل | go_router |
-| المعمارية | Clean Architecture (core / features) |
+| `F1` | New order / POS |
+| `F2` | Tables |
+| `F3` | Orders |
+| `F4` | Reports |
+| `Esc` | Close dialogs |
+| `Ctrl + P` | Print the current receipt |
 
-## طريقة التشغيل
+## Tech stack
 
-> **مهم:** اسم مجلد المشروع **يجب ألا يحتوي على الرمز `&`** أو أي رمز خاص آخر (`#!$^&*=|,;<>?`)، لأن أداة CMake المستخدمة في بناء تطبيقات Windows لا تتعامل مع هذه الرموز في المسار وستفشل عملية البناء.
+| Layer | Technology |
+|---|---|
+| UI | Flutter (Windows desktop), Material, Arabic and English with RTL |
+| State | Riverpod |
+| Database | SQLite through Drift, with generated DAOs |
+| Navigation | go_router with role guards |
+| Printing | pdf + printing |
+| Architecture | core / features / routing |
+
+## Project structure
+
+```
+lib/
+  core/        database, DAOs, theme, settings, keyboard navigation, money helpers
+  features/    one folder per feature (auth, pos, tables, orders, kitchen, reports, ...)
+  routing/     go_router routes and role guards
+installer/     Inno Setup script and a built setup file
+test/          widget and data tests
+```
+
+## Run it
 
 ```bash
 flutter pub get
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 flutter run -d windows
 ```
 
-## بناء ملف EXE للتوزيع
+Keep the project folder path free of `&` and other special characters. CMake on Windows fails on those paths.
+
+## Build for distribution
 
 ```bash
 flutter build windows --release
 ```
 
-الملف التنفيذي هيتولد في:
-```
-build\windows\x64\runner\Release\cafe_pos.exe
-```
-لازم تنسخ مجلد `Release` بالكامل (مش الملف لوحده) لأنه محتاج المكتبات المرفقة معاه (DLLs) عشان يشتغل على أي جهاز تاني.
+Copy the whole `build\windows\x64\runner\Release` folder, not only the exe, because the app needs the DLLs next to it.
 
-## بيانات الدخول الافتراضية (بعد أول تشغيل)
+An Inno Setup script is in `installer/cafe_pos_installer.iss`, and a built `CaffeResturant-Setup.exe` plus a user manual PDF sit in `installer/output/`.
 
-| الدور | الرقم السري |
+## Default sign in
+
+| Role | PIN |
 |---|---|
-| مدير عام (Admin) | `0000` |
-| كاشير (Cashier) | `1234` |
-| جرسون (Waiter) | `5678` |
+| Admin | `0000` |
+| Cashier | `1234` |
+| Waiter | `5678` |
 
-## جدول صلاحيات الأدوار
+First launch seeds two sections, eight tables, three categories, twelve products and the three users above.
 
-| الشاشة | مدير عام | مدير فرع | كاشير | جرسون |
-|---|:---:|:---:|:---:|:---:|
-| نقطة البيع (POS) / تيك أواي | ✅ | ✅ | ✅ | — |
-| الطاولات | ✅ | ✅ | ✅ | ✅ |
-| إدارة الطلبات | ✅ | ✅ | ✅ | ✅ (بدون دفع) |
-| الحجوزات | ✅ | ✅ | ✅ | ✅ |
-| شاشة المطبخ | ✅ | ✅ | ✅ | ✅ |
-| الدفع / الطباعة | ✅ | ✅ | ✅ | ❌ |
-| التقارير | ✅ | ✅ | ❌ | ❌ |
-| المصروفات | ✅ | ✅ | ❌ | ❌ |
-| إدارة القائمة (أقسام/طاولات/فئات/منتجات) | ✅ | ❌ | ❌ | ❌ |
-| إدارة الموظفين | ✅ | ❌ | ❌ | ❌ |
-| الإعدادات + نسخ احتياطي | ✅ | ❌ | ❌ | ❌ |
+## Backup
 
-## اختصارات لوحة المفاتيح
+Settings (admin only) saves a copy of the SQLite file wherever you choose and restores a previous copy. A restore needs an app restart.
 
-| الاختصار | الوظيفة |
-|---|---|
-| `F1` | طلب جديد / نقطة البيع |
-| `F2` | شاشة الطاولات |
-| `F3` | إدارة الطلبات |
-| `F4` | التقارير |
-| `Esc` | إغلاق النوافذ المنبثقة |
-| `Ctrl + P` | طباعة الفاتورة الحالية (نقطة البيع) |
+## Author
 
-## بيانات أولية عند أول تشغيل
+Built by [Mohamed Elrefaey](https://github.com/Mohamed-Elrefaey), Flutter developer.
+[LinkedIn](https://www.linkedin.com/in/mohamed-elrefaey-flutter/) · [Portfolio](https://mohamedelrefaey.surge.sh)
 
-- قسمان: صالة داخلية، تراس
-- 8 طاولات (5 داخلي، 3 تراس)
-- 3 فئات: مشروبات، أكل، حلويات
-- 12 منتج مع أسعار وتكلفة، بما فيهم مودفايرز عينة (حجم القهوة)
-- 3 موظفين افتراضيين (الجدول أعلاه)
-
-## هيكل المجلدات
-
-```
-lib/
-├── core/            # قاعدة البيانات، الثيم، الإعدادات، الأدوات المشتركة
-├── features/        # كل شاشة/ميزة في مجلد مستقل (auth, orders, tables, reports, ...)
-└── routing/         # go_router وحماية المسارات حسب الدور
-```
-
-## النسخ الاحتياطي والاستعادة
-
-من شاشة **الإعدادات** (أدمن فقط): يمكن حفظ نسخة من ملف قاعدة البيانات SQLite لأي مكان تختاره، أو استعادة نسخة سابقة (يتطلب إعادة تشغيل التطبيق بعد الاستعادة).
+The original Arabic documentation is kept in [README.ar.md](README.ar.md).
