@@ -1,5 +1,7 @@
 # Café POS
 
+[Download the Windows demo](https://github.com/Mohamed-Elrefaey/caffe-resturant-cachir/releases/download/v1.0-demo/CafePOS-windows-demo.zip). It is a debug-signed sideload build with no printer support, and it needs no GitHub account.
+
 Offline point of sale for cafés and restaurants, built with Flutter for Windows. Everything runs on the machine: no internet, no server, all data in a local SQLite database.
 
 ![logo](assets/branding/logo.png)
