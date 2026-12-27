@@ -22,7 +22,8 @@ Future<void> exportReportPdf({
   final font = await _loadFont();
   final doc = pw.Document();
 
-  String fmtDate(DateTime d) => '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+  String fmtDate(DateTime d) =>
+      '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
   doc.addPage(
     pw.MultiPage(
@@ -30,14 +31,28 @@ Future<void> exportReportPdf({
       textDirection: pw.TextDirection.rtl,
       build: (context) => [
         pw.Center(
-          child: pw.Text(settings.businessName, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          child: pw.Text(
+            settings.businessName,
+            style: const pw.TextStyle(
+              fontSize: 20,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
         ),
         pw.Center(
-          child: pw.Text('تقرير المبيعات من ${fmtDate(range.start)} إلى ${fmtDate(range.end)}',
-              style: const pw.TextStyle(fontSize: 12)),
+          child: pw.Text(
+            'تقرير المبيعات من ${fmtDate(range.start)} إلى ${fmtDate(range.end)}',
+            style: const pw.TextStyle(fontSize: 12),
+          ),
         ),
         pw.SizedBox(height: 16),
-        pw.Text('ملخص اليوم', style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+        pw.Text(
+          'ملخص اليوم',
+          style: const pw.TextStyle(
+            fontSize: 15,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
         pw.SizedBox(height: 6),
         _kv('إجمالي المبيعات', formatMoney(data.totalSales)),
         _kv('عدد الطلبات', '${data.totalOrders}'),
@@ -48,21 +63,44 @@ Future<void> exportReportPdf({
         _kv('إجمالي المصروفات', formatMoney(data.totalExpenses)),
         _kv('صافي الربح', formatMoney(data.netProfit), bold: true),
         pw.SizedBox(height: 16),
-        pw.Text('المبيعات حسب طريقة الدفع', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+        pw.Text(
+          'المبيعات حسب طريقة الدفع',
+          style: const pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
         for (final entry in data.salesByPaymentMethod.entries)
           _kv(entry.key.name, formatMoney(entry.value)),
         pw.SizedBox(height: 16),
-        pw.Text('المبيعات حسب الفئة', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-        for (final entry in data.salesByCategoryName.entries) _kv(entry.key, formatMoney(entry.value)),
+        pw.Text(
+          'المبيعات حسب الفئة',
+          style: const pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
+        for (final entry in data.salesByCategoryName.entries)
+          _kv(entry.key, formatMoney(entry.value)),
         pw.SizedBox(height: 16),
-        pw.Text('أفضل 10 أصناف', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+        pw.Text(
+          'أفضل 10 أصناف',
+          style: const pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
         pw.SizedBox(height: 4),
         pw.TableHelper.fromTextArray(
           headers: ['الصنف', 'الكمية', 'الإجمالي'],
           data: [
-            for (final p in data.topProducts) [p.name, '${p.quantity}', formatMoney(p.total)],
+            for (final p in data.topProducts)
+              [p.name, '${p.quantity}', formatMoney(p.total)],
           ],
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+          headerStyle: const pw.TextStyle(
+            fontWeight: pw.FontWeight.bold,
+            fontSize: 10,
+          ),
           cellStyle: const pw.TextStyle(fontSize: 10),
         ),
       ],
@@ -73,12 +111,18 @@ Future<void> exportReportPdf({
 }
 
 pw.Widget _kv(String label, String value, {bool bold = false}) {
-  final style = pw.TextStyle(fontSize: bold ? 13 : 11, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal);
+  final style = pw.TextStyle(
+    fontSize: bold ? 13 : 11,
+    fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+  );
   return pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
     child: pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-      children: [pw.Text(label, style: style), pw.Text(value, style: style)],
+      children: [
+        pw.Text(label, style: style),
+        pw.Text(value, style: style),
+      ],
     ),
   );
 }

@@ -21,12 +21,15 @@ class TablesTab extends ConsumerWidget {
       body: sectionsAsync.when(
         data: (sections) {
           if (sections.isEmpty) {
-            return const Center(child: Text('أضف قسمًا أولًا من تبويب الأقسام'));
+            return const Center(
+              child: Text('أضف قسمًا أولًا من تبويب الأقسام'),
+            );
           }
           return ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              for (final section in sections) _SectionTablesGroup(section: section),
+              for (final section in sections)
+                _SectionTablesGroup(section: section),
             ],
           );
         },
@@ -53,7 +56,9 @@ Future<void> _editDialog(
   TablesTbData? table,
 }) async {
   final nameController = TextEditingController(text: table?.name ?? '');
-  final capacityController = TextEditingController(text: (table?.capacity ?? 4).toString());
+  final capacityController = TextEditingController(
+    text: (table?.capacity ?? 4).toString(),
+  );
   Section selectedSection = sections.firstWhere(
     (s) => s.id == table?.sectionId,
     orElse: () => sections.first,
@@ -69,7 +74,11 @@ Future<void> _editDialog(
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: nameController, decoration: const InputDecoration(labelText: 'اسم الطاولة'), autofocus: true),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'اسم الطاولة'),
+                  autofocus: true,
+                ),
                 TextField(
                   controller: capacityController,
                   decoration: const InputDecoration(labelText: 'السعة'),
@@ -78,14 +87,24 @@ Future<void> _editDialog(
                 DropdownButtonFormField<Section>(
                   initialValue: selectedSection,
                   decoration: const InputDecoration(labelText: 'القسم'),
-                  items: [for (final s in sections) DropdownMenuItem(value: s, child: Text(s.name))],
-                  onChanged: (v) => setState(() => selectedSection = v ?? selectedSection),
+                  items: [
+                    for (final s in sections)
+                      DropdownMenuItem(value: s, child: Text(s.name)),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => selectedSection = v ?? selectedSection),
                 ),
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-              ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('حفظ')),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('إلغاء'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('حفظ'),
+              ),
             ],
           );
         },
@@ -98,19 +117,23 @@ Future<void> _editDialog(
   final capacity = int.tryParse(capacityController.text.trim()) ?? 4;
 
   if (table == null) {
-    await dao.insertTable(TablesTbCompanion.insert(
-      id: _uuid.v4(),
-      sectionId: selectedSection.id,
-      name: nameController.text.trim(),
-      capacity: Value(capacity),
-    ));
+    await dao.insertTable(
+      TablesTbCompanion.insert(
+        id: _uuid.v4(),
+        sectionId: selectedSection.id,
+        name: nameController.text.trim(),
+        capacity: Value(capacity),
+      ),
+    );
   } else {
-    await dao.updateTable(TablesTbCompanion(
-      id: Value(table.id),
-      sectionId: Value(selectedSection.id),
-      name: Value(nameController.text.trim()),
-      capacity: Value(capacity),
-    ));
+    await dao.updateTable(
+      TablesTbCompanion(
+        id: Value(table.id),
+        sectionId: Value(selectedSection.id),
+        name: Value(nameController.text.trim()),
+        capacity: Value(capacity),
+      ),
+    );
   }
 }
 
@@ -128,7 +151,10 @@ class _SectionTablesGroup extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(section.name, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(
+            section.name,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         tablesAsync.when(
           data: (tables) {
@@ -147,30 +173,49 @@ class _SectionTablesGroup extends ConsumerWidget {
                           IconButton(
                             icon: const Icon(Icons.edit_outlined),
                             onPressed: () async {
-                              final sections = await ref.read(sectionsProvider.future);
+                              final sections = await ref.read(
+                                sectionsProvider.future,
+                              );
                               if (!context.mounted) return;
-                              await _editDialog(context, ref, sections: sections, table: t);
+                              await _editDialog(
+                                context,
+                                ref,
+                                sections: sections,
+                                table: t,
+                              );
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: AppColors.danger,
+                            ),
                             onPressed: () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (context) => AlertDialog(
                                   title: const Text('حذف الطاولة؟'),
                                   actions: [
-                                    TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(false),
+                                      child: const Text('إلغاء'),
+                                    ),
                                     ElevatedButton(
-                                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-                                      onPressed: () => Navigator.of(context).pop(true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.danger,
+                                      ),
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(true),
                                       child: const Text('حذف'),
                                     ),
                                   ],
                                 ),
                               );
                               if (confirmed == true) {
-                                await ref.read(sectionsTablesDaoProvider).deleteTable(t.id);
+                                await ref
+                                    .read(sectionsTablesDaoProvider)
+                                    .deleteTable(t.id);
                               }
                             },
                           ),

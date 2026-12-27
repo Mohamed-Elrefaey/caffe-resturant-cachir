@@ -20,12 +20,14 @@ class ShiftButton extends ConsumerWidget {
           ? OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
-                side: BorderSide(color: AppColors.danger),
+                side: const BorderSide(color: AppColors.danger),
               ),
               icon: const Icon(Icons.lock_clock_outlined, size: 18),
-              label: Text(shift.scheduleName.isEmpty
-                  ? 'إنهاء الوردية'
-                  : 'إنهاء ${shift.scheduleName}'),
+              label: Text(
+                shift.scheduleName.isEmpty
+                    ? 'إنهاء الوردية'
+                    : 'إنهاء ${shift.scheduleName}',
+              ),
               onPressed: () => endShiftDialog(context, ref),
             )
           : FilledButton.icon(
@@ -43,4 +45,6 @@ Future<void> openShiftDialog(BuildContext context, WidgetRef ref) =>
 /// Opens the detailed shift count (جرد); closing it prints the report and
 /// starts the handover.
 Future<void> endShiftDialog(BuildContext context, WidgetRef ref) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShiftCloseScreen()));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ShiftCloseScreen()));

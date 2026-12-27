@@ -72,12 +72,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      _filterDay == null ? 'إجمالي كل المصروفات' : 'إجمالي مصروفات اليوم المحدد',
+                      _filterDay == null
+                          ? 'إجمالي كل المصروفات'
+                          : 'إجمالي مصروفات اليوم المحدد',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     Text(
                       formatMoney(total),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.dangerText),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppColors.dangerText,
+                      ),
                     ),
                   ],
                 ),
@@ -88,7 +92,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
                         itemCount: filtered.length,
-                        itemBuilder: (context, i) => _ExpenseCard(expense: filtered[i]),
+                        itemBuilder: (context, i) =>
+                            _ExpenseCard(expense: filtered[i]),
                       ),
               ),
             ],
@@ -136,13 +141,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     decoration: const InputDecoration(labelText: 'التصنيف'),
                     items: [
                       for (final entry in expenseCategories.entries)
-                        DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
                     ],
                     onChanged: (v) => setState(() => category = v ?? category),
                   ),
                   TextField(
                     controller: amountController,
-                    decoration: const InputDecoration(labelText: 'المبلغ (بالجنيه)'),
+                    decoration: const InputDecoration(
+                      labelText: 'المبلغ (بالجنيه)',
+                    ),
                     keyboardType: TextInputType.number,
                     autofocus: true,
                   ),
@@ -154,8 +164,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 ],
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-                ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('حفظ')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('حفظ'),
+                ),
               ],
             );
           },
@@ -164,18 +180,23 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
 
     if (confirmed != true) return;
-    final amount = ((double.tryParse(amountController.text.trim()) ?? 0) * 100).round();
+    final amount = ((double.tryParse(amountController.text.trim()) ?? 0) * 100)
+        .round();
     if (amount <= 0) return;
 
     final employee = ref.read(authProvider).employee;
-    await ref.read(expensesDaoProvider).insertExpense(ExpensesCompanion.insert(
-          id: _uuid.v4(),
-          employeeId: employee!.id,
-          category: category,
-          amount: amount,
-          description: Value(descriptionController.text.trim()),
-          createdAt: DateTime.now().toUtc(),
-        ));
+    await ref
+        .read(expensesDaoProvider)
+        .insertExpense(
+          ExpensesCompanion.insert(
+            id: _uuid.v4(),
+            employeeId: employee!.id,
+            category: category,
+            amount: amount,
+            description: Value(descriptionController.text.trim()),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
   }
 }
 
@@ -195,7 +216,11 @@ class _ExpenseCard extends StatelessWidget {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppColors.danger.withValues(alpha: 0.15),
-          child: const Icon(Icons.receipt_outlined, color: AppColors.danger, size: 20),
+          child: const Icon(
+            Icons.receipt_outlined,
+            color: AppColors.danger,
+            size: 20,
+          ),
         ),
         title: Text(expenseCategoryLabel(expense.category)),
         subtitle: Text(
@@ -203,7 +228,9 @@ class _ExpenseCard extends StatelessWidget {
         ),
         trailing: Text(
           formatMoney(expense.amount),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.dangerText),
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(color: AppColors.dangerText),
         ),
       ),
     );

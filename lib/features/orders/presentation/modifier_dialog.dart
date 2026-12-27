@@ -94,20 +94,27 @@ class _ModifierDialogState extends ConsumerState<_ModifierDialog> {
               for (final group in widget.groups) ...[
                 Row(
                   children: [
-                    Text(group.name, style: Theme.of(context).textTheme.titleSmall),
+                    Text(
+                      group.name,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                     if (group.isRequired) const Gap(4),
                     if (group.isRequired)
                       const Text('*', style: TextStyle(color: Colors.red)),
                     const Spacer(),
                     Text(
-                      group.maxSelections <= 1 ? 'اختر واحد' : 'اختر حتى ${group.maxSelections}',
+                      group.maxSelections <= 1
+                          ? 'اختر واحد'
+                          : 'اختر حتى ${group.maxSelections}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
                 Consumer(
                   builder: (context, ref, _) {
-                    final modifiersAsync = ref.watch(modifiersForGroupProvider(group.id));
+                    final modifiersAsync = ref.watch(
+                      modifiersForGroupProvider(group.id),
+                    );
                     return modifiersAsync.when(
                       data: (modifiers) => Wrap(
                         spacing: 8,
@@ -115,8 +122,13 @@ class _ModifierDialogState extends ConsumerState<_ModifierDialog> {
                         children: [
                           for (final m in modifiers)
                             FilterChip(
-                              label: Text(m.extraPrice > 0 ? '${m.name} (+${formatMoney(m.extraPrice)})' : m.name),
-                              selected: _selected[group.id]?.contains(m.id) ?? false,
+                              label: Text(
+                                m.extraPrice > 0
+                                    ? '${m.name} (+${formatMoney(m.extraPrice)})'
+                                    : m.name,
+                              ),
+                              selected:
+                                  _selected[group.id]?.contains(m.id) ?? false,
                               onSelected: (_) => _toggle(group, m),
                             ),
                         ],
@@ -133,7 +145,9 @@ class _ModifierDialogState extends ConsumerState<_ModifierDialog> {
               ],
               TextField(
                 controller: _notesController,
-                decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)'),
+                decoration: const InputDecoration(
+                  labelText: 'ملاحظات (اختياري)',
+                ),
                 maxLines: 2,
               ),
             ],
@@ -152,22 +166,29 @@ class _ModifierDialogState extends ConsumerState<_ModifierDialog> {
                   for (final group in widget.groups) {
                     final ids = _selected[group.id] ?? {};
                     if (ids.isEmpty) continue;
-                    final modifiers = await ref.read(modifiersForGroupProvider(group.id).future);
+                    final modifiers = await ref.read(
+                      modifiersForGroupProvider(group.id).future,
+                    );
                     for (final m in modifiers) {
                       if (ids.contains(m.id)) {
-                        chosen.add(SelectedModifier(
-                          m.name,
-                          m.extraPrice,
-                          group.maxSelections == 1
-                              ? ModifierKindName.choice
-                              : ModifierKindName.extra,
-                        ));
+                        chosen.add(
+                          SelectedModifier(
+                            m.name,
+                            m.extraPrice,
+                            group.maxSelections == 1
+                                ? ModifierKindName.choice
+                                : ModifierKindName.extra,
+                          ),
+                        );
                       }
                     }
                   }
                   if (!context.mounted) return;
                   Navigator.of(context).pop(
-                    ModifierSelectionResult(chosen, _notesController.text.trim()),
+                    ModifierSelectionResult(
+                      chosen,
+                      _notesController.text.trim(),
+                    ),
                   );
                 }
               : null,

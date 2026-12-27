@@ -64,20 +64,28 @@ class PayResult {
   final bool alreadyClosed;
   final SendResult? sent;
   final bool receiptPrinted;
-  const PayResult({this.alreadyClosed = false, this.sent, this.receiptPrinted = false});
+  const PayResult({
+    this.alreadyClosed = false,
+    this.sent,
+    this.receiptPrinted = false,
+  });
 }
 
 String paymentMethodLabel(PaymentMethod? m) => switch (m) {
-      PaymentMethod.cash => 'نقدي',
-      PaymentMethod.card => 'بطاقة',
-      PaymentMethod.split => 'مقسم',
-      null => '-',
-    };
+  PaymentMethod.cash => 'نقدي',
+  PaymentMethod.card => 'بطاقة',
+  PaymentMethod.split => 'مقسم',
+  null => '-',
+};
 
 /// Central order workflow: sending batches, routing them to printers,
 /// the persistent print queue, payment, retry and reprint.
 class OrderWorkflowService {
-  OrderWorkflowService(this.db, {required this.settings, PrintExecutor? executor}) {
+  OrderWorkflowService(
+    this.db, {
+    required this.settings,
+    PrintExecutor? executor,
+  }) {
     _executor = executor ?? _printForReal;
   }
 
@@ -117,34 +125,40 @@ class OrderWorkflowService {
       final jobIds = <String>[];
       for (final (i, r) in routes.indexed) {
         final id = '${batch.id}-j${i + 1}';
-        await db.printJobsDao.insertJob(PrintJobsCompanion.insert(
-          id: id,
-          orderId: Value(orderId),
-          batchId: Value(batch.id),
-          printerId: Value(r.printer?.id),
-          printerSystemName: Value(r.printer?.systemName ?? ''),
-          ticketType: r.ticketType,
-          department: Value(r.ticketType),
-          payload: Value(jsonEncode({
-            'label': r.label,
-            'orderNumber': order.orderNumber,
-            'table': label,
-            'orderType': order.type.name,
-            'tableName': tableName,
-            'waiter': waiterName,
-            'sentAt': sentAt.toIso8601String(),
-            'batchNumber': batch.batchNumber,
-            'items': [for (final it in r.items) it.toJson()],
-          })),
-          createdAt: sentAt,
-        ));
+        await db.printJobsDao.insertJob(
+          PrintJobsCompanion.insert(
+            id: id,
+            orderId: Value(orderId),
+            batchId: Value(batch.id),
+            printerId: Value(r.printer?.id),
+            printerSystemName: Value(r.printer?.systemName ?? ''),
+            ticketType: r.ticketType,
+            department: Value(r.ticketType),
+            payload: Value(
+              jsonEncode({
+                'label': r.label,
+                'orderNumber': order.orderNumber,
+                'table': label,
+                'orderType': order.type.name,
+                'tableName': tableName,
+                'waiter': waiterName,
+                'sentAt': sentAt.toIso8601String(),
+                'batchNumber': batch.batchNumber,
+                'items': [for (final it in r.items) it.toJson()],
+              }),
+            ),
+            createdAt: sentAt,
+          ),
+        );
         jobIds.add(id);
       }
       if (order.status == OrderStatus.open) {
-        await db.ordersDao.updateOrder(OrdersCompanion(
-          id: Value(orderId),
-          status: const Value(OrderStatus.inKitchen),
-        ));
+        await db.ordersDao.updateOrder(
+          OrdersCompanion(
+            id: Value(orderId),
+            status: const Value(OrderStatus.inKitchen),
+          ),
+        );
       }
       return (batch, jobIds);
     });
@@ -158,25 +172,33 @@ class OrderWorkflowService {
   }
 
   Future<List<KitchenTicketItem>> _ticketItems(
-      List<({OrderItem item, int quantity})> pending) async {
+    List<({OrderItem item, int quantity})> pending,
+  ) async {
     final result = <KitchenTicketItem>[];
     for (final p in pending) {
       final product = await db.productsDao.getById(p.item.productId);
-      final category =
-          product == null ? null : await db.categoriesDao.getById(product.categoryId);
+      final category = product == null
+          ? null
+          : await db.categoriesDao.getById(product.categoryId);
       final mods = await db.ordersDao.modifiersForItem(p.item.id);
-      result.add(KitchenTicketItem(
-        orderItemId: p.item.id,
-        name: p.item.name,
-        quantity: p.quantity,
-        modifiers: [
-          for (final m in mods)
-            PrintModifier(m.modifierName, kind: m.kind, extraPrice: m.extraPrice),
-        ],
-        notes: p.item.notes,
-        categoryId: category?.id,
-        department: category?.department ?? CategoryDepartment.general,
-      ));
+      result.add(
+        KitchenTicketItem(
+          orderItemId: p.item.id,
+          name: p.item.name,
+          quantity: p.quantity,
+          modifiers: [
+            for (final m in mods)
+              PrintModifier(
+                m.modifierName,
+                kind: m.kind,
+                extraPrice: m.extraPrice,
+              ),
+          ],
+          notes: p.item.notes,
+          categoryId: category?.id,
+          department: category?.department ?? CategoryDepartment.general,
+        ),
+      );
     }
     return result;
   }
@@ -184,7 +206,9 @@ class OrderWorkflowService {
   Future<String> orderLabel(Order o) async {
     switch (o.type) {
       case OrderType.dineIn:
-        final t = o.tableId == null ? null : await db.sectionsTablesDao.getTable(o.tableId!);
+        final t = o.tableId == null
+            ? null
+            : await db.sectionsTablesDao.getTable(o.tableId!);
         return t?.name ?? 'صالة';
       case OrderType.takeaway:
         return 'تيك أواي${o.customerName.isNotEmpty ? ' - ${o.customerName}' : ''}';
@@ -217,12 +241,16 @@ class OrderWorkflowService {
     SendResult? sent;
     if (sendNewItems) {
       sent = await this.sendNewItems(
-          orderId: orderId, employeeId: employeeId, waiterName: cashierName);
+        orderId: orderId,
+        employeeId: employeeId,
+        waiterName: cashierName,
+      );
     }
 
     final receiptJobId = await db.transaction(() async {
       final order = (await db.ordersDao.getOrderById(orderId))!;
-      if (order.status == OrderStatus.paid || order.status == OrderStatus.cancelled) {
+      if (order.status == OrderStatus.paid ||
+          order.status == OrderStatus.cancelled) {
         return null;
       }
       final now = DateTime.now().toUtc();
@@ -231,30 +259,33 @@ class OrderWorkflowService {
         phone: payment.customerPhone,
         address: payment.customerAddress,
       );
-      await db.ordersDao.updateOrder(OrdersCompanion(
-        id: Value(orderId),
-        customerId: Value(customerId ?? order.customerId),
-        status: const Value(OrderStatus.paid),
-        paidAt: Value(now),
-        totalAmount: Value(payment.total),
-        discount: Value(payment.discount),
-        discountType: Value(payment.discountType),
-        deliveryFee: Value(payment.deliveryFee),
-        serviceCharge: Value(payment.serviceCharge),
-        tax: Value(payment.taxBasisPoints),
-        paymentMethod: Value(payment.method),
-        customerName: Value(payment.customerName),
-        customerPhone: Value(payment.customerPhone),
-        customerAddress: Value(payment.customerAddress),
-        notes: Value(payment.notes),
-        cashReceived: Value(payment.cashReceived),
-        cardReceived: Value(payment.cardReceived),
-      ));
+      await db.ordersDao.updateOrder(
+        OrdersCompanion(
+          id: Value(orderId),
+          customerId: Value(customerId ?? order.customerId),
+          status: const Value(OrderStatus.paid),
+          paidAt: Value(now),
+          totalAmount: Value(payment.total),
+          discount: Value(payment.discount),
+          discountType: Value(payment.discountType),
+          deliveryFee: Value(payment.deliveryFee),
+          serviceCharge: Value(payment.serviceCharge),
+          tax: Value(payment.taxBasisPoints),
+          paymentMethod: Value(payment.method),
+          customerName: Value(payment.customerName),
+          customerPhone: Value(payment.customerPhone),
+          customerAddress: Value(payment.customerAddress),
+          notes: Value(payment.notes),
+          cashReceived: Value(payment.cashReceived),
+          cardReceived: Value(payment.cardReceived),
+        ),
+      );
       await db.ordersDao.logAudit(
         employeeId: employeeId,
         orderId: orderId,
         action: 'pay_order',
-        details: '${formatMoney(payment.total)} • ${paymentMethodLabel(payment.method)}',
+        details:
+            '${formatMoney(payment.total)} • ${paymentMethodLabel(payment.method)}',
       );
       if (payment.discount > 0) {
         await db.ordersDao.logAudit(
@@ -267,22 +298,32 @@ class OrderWorkflowService {
       if (order.tableId != null) {
         await db.sectionsTablesDao.setOccupied(order.tableId!, false);
       }
-      if (shiftId != null) await db.employeesDao.incrementShiftSales(shiftId, payment.total);
+      if (shiftId != null) {
+        await db.employeesDao.incrementShiftSales(shiftId, payment.total);
+      }
 
-      final printer =
-          await resolveReceiptPrinter(settings().effectivePrintMode, db.printersDao);
+      final printer = await resolveReceiptPrinter(
+        settings().effectivePrintMode,
+        db.printersDao,
+      );
       final isDelivery = order.type == OrderType.delivery;
       final id = '$orderId-receipt';
-      await db.printJobsDao.insertJob(PrintJobsCompanion.insert(
-        id: id,
-        orderId: Value(orderId),
-        printerId: Value(printer?.id),
-        printerSystemName: Value(printer?.systemName ?? ''),
-        ticketType: isDelivery ? TicketType.deliveryReceipt : TicketType.receipt,
-        department: const Value('customer'),
-        payload: Value(jsonEncode({'orderId': orderId, 'cashier': cashierName})),
-        createdAt: now,
-      ));
+      await db.printJobsDao.insertJob(
+        PrintJobsCompanion.insert(
+          id: id,
+          orderId: Value(orderId),
+          printerId: Value(printer?.id),
+          printerSystemName: Value(printer?.systemName ?? ''),
+          ticketType: isDelivery
+              ? TicketType.deliveryReceipt
+              : TicketType.receipt,
+          department: const Value('customer'),
+          payload: Value(
+            jsonEncode({'orderId': orderId, 'cashier': cashierName}),
+          ),
+          createdAt: now,
+        ),
+      );
       return id;
     });
     if (receiptJobId == null) return PayResult(alreadyClosed: true, sent: sent);
@@ -295,7 +336,8 @@ class OrderWorkflowService {
   /// Prints a pending job. Returns true if the job ends up printed.
   Future<bool> processJob(String jobId) async {
     if (!await db.printJobsDao.claim(jobId)) {
-      return (await db.printJobsDao.getById(jobId))?.status == PrintJobStatus.printed;
+      return (await db.printJobsDao.getById(jobId))?.status ==
+          PrintJobStatus.printed;
     }
     return _runClaimed(jobId);
   }
@@ -310,7 +352,10 @@ class OrderWorkflowService {
       await db.printJobsDao.markPrinted(jobId);
       return true;
     } catch (e) {
-      await db.printJobsDao.markFailed(jobId, e.toString().replaceFirst('Exception: ', ''));
+      await db.printJobsDao.markFailed(
+        jobId,
+        e.toString().replaceFirst('Exception: ', ''),
+      );
       return false;
     }
   }
@@ -347,22 +392,33 @@ class OrderWorkflowService {
   }
 
   /// Queues the end-of-shift count on the cashier printer.
-  Future<bool> printShiftReport(String shiftId, {required DateTime until, int? countedCash}) async {
-    final printer = await resolveReceiptPrinter(settings().effectivePrintMode, db.printersDao);
+  Future<bool> printShiftReport(
+    String shiftId, {
+    required DateTime until,
+    int? countedCash,
+  }) async {
+    final printer = await resolveReceiptPrinter(
+      settings().effectivePrintMode,
+      db.printersDao,
+    );
     final id = 'shift-$shiftId-${until.microsecondsSinceEpoch}';
-    await db.printJobsDao.insertJob(PrintJobsCompanion.insert(
-      id: id,
-      printerId: Value(printer?.id),
-      printerSystemName: Value(printer?.systemName ?? ''),
-      ticketType: TicketType.shiftReport,
-      department: const Value('customer'),
-      payload: Value(jsonEncode({
-        'shiftId': shiftId,
-        'until': until.toUtc().toIso8601String(),
-        'counted': countedCash,
-      })),
-      createdAt: DateTime.now().toUtc(),
-    ));
+    await db.printJobsDao.insertJob(
+      PrintJobsCompanion.insert(
+        id: id,
+        printerId: Value(printer?.id),
+        printerSystemName: Value(printer?.systemName ?? ''),
+        ticketType: TicketType.shiftReport,
+        department: const Value('customer'),
+        payload: Value(
+          jsonEncode({
+            'shiftId': shiftId,
+            'until': until.toUtc().toIso8601String(),
+            'counted': countedCash,
+          }),
+        ),
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
     return processJob(id);
   }
 
@@ -370,14 +426,19 @@ class OrderWorkflowService {
 
   Future<void> _printForReal(PrintJob job) async {
     final doc = await renderJob(job);
-    await printPdfToPrinter(doc, systemName: job.printerSystemName, jobName: job.id);
+    await printPdfToPrinter(
+      doc,
+      systemName: job.printerSystemName,
+      jobName: job.id,
+    );
   }
 
   /// Picks the template for a stored job and renders it at the paper width
   /// configured on the job's printer. Reprints render the stored data again.
   Future<pw.Document> renderJob(PrintJob job, {ThermalFonts? fonts}) async {
-    final printer =
-        job.printerId == null ? null : await db.printersDao.getById(job.printerId!);
+    final printer = job.printerId == null
+        ? null
+        : await db.printersDao.getById(job.printerId!);
     final s = settings();
     final renderer = ThermalReceiptRenderer(
       restaurant: await restaurantInfo(s),
@@ -389,18 +450,32 @@ class OrderWorkflowService {
     final isReprint = payload.containsKey('reprintOf');
     switch (job.ticketType) {
       case TicketType.shiftReport:
-        final shift = (await db.employeesDao.getShift(payload['shiftId'] as String))!;
-        final report =
-            await buildShiftReport(db, shift, DateTime.parse(payload['until'] as String));
-        return renderer.renderShiftReport(report, countedCash: payload['counted'] as int?);      case TicketType.receipt:
+        final shift = (await db.employeesDao.getShift(
+          payload['shiftId'] as String,
+        ))!;
+        final report = await buildShiftReport(
+          db,
+          shift,
+          DateTime.parse(payload['until'] as String),
+        );
+        return renderer.renderShiftReport(
+          report,
+          countedCash: payload['counted'] as int?,
+        );
+      case TicketType.receipt:
       case TicketType.deliveryReceipt:
         final data = await receiptData(
-            payload['orderId'] as String, payload['cashier'] as String? ?? '', isReprint);
+          payload['orderId'] as String,
+          payload['cashier'] as String? ?? '',
+          isReprint,
+        );
         return data.orderType == OrderType.delivery
             ? renderer.renderDeliveryReceipt(data)
             : renderer.renderCustomerReceipt(data);
       default:
-        return renderer.renderTicket(TicketData.fromPayload(job.ticketType, payload));
+        return renderer.renderTicket(
+          TicketData.fromPayload(job.ticketType, payload),
+        );
     }
   }
 
@@ -421,7 +496,8 @@ class OrderWorkflowService {
       logoBytes: logo,
       addressLines: split(s.address, '\n'),
       phones: [
-        for (final p in [s.phone, s.secondaryPhone]) ...split(p, RegExp(r'[\n,/،]')),
+        for (final p in [s.phone, s.secondaryPhone])
+          ...split(p, RegExp(r'[\n,/،]')),
       ],
       whatsapp: s.whatsapp.trim(),
       website: s.website.trim(),
@@ -436,7 +512,11 @@ class OrderWorkflowService {
 
   /// Receipt data read from the stored order; amounts are exactly what was
   /// saved at payment time (no recalculation of totals).
-  Future<ReceiptData> receiptData(String orderId, String cashier, bool isReprint) async {
+  Future<ReceiptData> receiptData(
+    String orderId,
+    String cashier,
+    bool isReprint,
+  ) async {
     final full = await db.ordersDao.getFullOrder(orderId);
     final o = full.order;
     final lines = [
@@ -445,11 +525,17 @@ class OrderWorkflowService {
           name: it.item.name,
           quantity: it.item.quantity,
           unitPrice: it.item.price,
-          lineTotal: (it.item.price + it.modifiers.fold<int>(0, (s, m) => s + m.extraPrice)) *
+          lineTotal:
+              (it.item.price +
+                  it.modifiers.fold<int>(0, (s, m) => s + m.extraPrice)) *
               it.item.quantity,
           modifiers: [
             for (final m in it.modifiers)
-              PrintModifier(m.modifierName, kind: m.kind, extraPrice: m.extraPrice),
+              PrintModifier(
+                m.modifierName,
+                kind: m.kind,
+                extraPrice: m.extraPrice,
+              ),
           ],
           notes: it.item.notes,
         ),

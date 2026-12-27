@@ -30,7 +30,9 @@ class CategoriesTab extends ConsumerWidget {
     return Scaffold(
       body: categoriesAsync.when(
         data: (categories) {
-          if (categories.isEmpty) return const Center(child: Text('لا توجد فئات'));
+          if (categories.isEmpty) {
+            return const Center(child: Text('لا توجد فئات'));
+          }
           return ListView.builder(
             padding: const EdgeInsets.all(12),
             itemCount: categories.length,
@@ -45,7 +47,8 @@ class CategoriesTab extends ConsumerWidget {
                   ),
                   title: Text(c.name),
                   subtitle: Text(
-                      '${_deptName(c.department)}  ·  ترتيب: ${c.displayOrder}'),
+                    '${_deptName(c.department)}  ·  ترتيب: ${c.displayOrder}',
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -54,7 +57,10 @@ class CategoriesTab extends ConsumerWidget {
                         onPressed: () => _editDialog(context, ref, category: c),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: AppColors.danger,
+                        ),
                         onPressed: () => _confirmDelete(context, ref, c.id),
                       ),
                     ],
@@ -75,14 +81,16 @@ class CategoriesTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref,
-      {Category? category}) async {
-    final nameController =
-        TextEditingController(text: category?.name ?? '');
-    final iconController =
-        TextEditingController(text: category?.icon ?? '🍽️');
+  Future<void> _editDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Category? category,
+  }) async {
+    final nameController = TextEditingController(text: category?.name ?? '');
+    final iconController = TextEditingController(text: category?.icon ?? '🍽️');
     final orderController = TextEditingController(
-        text: (category?.displayOrder ?? 0).toString());
+      text: (category?.displayOrder ?? 0).toString(),
+    );
     int color = category?.color ?? _colorSwatches.first;
     CategoryDepartment dept =
         category?.department ?? CategoryDepartment.general;
@@ -99,27 +107,28 @@ class CategoriesTab extends ConsumerWidget {
                 children: [
                   TextField(
                     controller: nameController,
-                    decoration:
-                        const InputDecoration(labelText: 'اسم الفئة'),
+                    decoration: const InputDecoration(labelText: 'اسم الفئة'),
                     autofocus: true,
                   ),
                   TextField(
                     controller: iconController,
                     decoration: const InputDecoration(
-                        labelText: 'رمز تعبيري (إيموجي)'),
+                      labelText: 'رمز تعبيري (إيموجي)',
+                    ),
                   ),
                   TextField(
                     controller: orderController,
-                    decoration: const InputDecoration(
-                        labelText: 'ترتيب العرض'),
+                    decoration: const InputDecoration(labelText: 'ترتيب العرض'),
                     keyboardType: TextInputType.number,
                   ),
                   const SizedBox(height: 12),
                   // Department selector
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('القسم (للتوجيه للطباعة)',
-                        style: Theme.of(context).textTheme.labelMedium),
+                    child: Text(
+                      'القسم (للتوجيه للطباعة)',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   SegmentedButton<CategoryDepartment>(
@@ -141,8 +150,7 @@ class CategoriesTab extends ConsumerWidget {
                       ),
                     ],
                     selected: {dept},
-                    onSelectionChanged: (s) =>
-                        setState(() => dept = s.first),
+                    onSelectionChanged: (s) => setState(() => dept = s.first),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -155,8 +163,11 @@ class CategoriesTab extends ConsumerWidget {
                             backgroundColor: Color(c),
                             radius: 16,
                             child: color == c
-                                ? const Icon(Icons.check,
-                                    color: Colors.white, size: 16)
+                                ? const Icon(
+                                    Icons.check,
+                                    color: Colors.white,
+                                    size: 16,
+                                  )
                                 : null,
                           ),
                         ),
@@ -166,11 +177,13 @@ class CategoriesTab extends ConsumerWidget {
               ),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('إلغاء')),
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('إلغاء'),
+                ),
                 ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('حفظ')),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('حفظ'),
+                ),
               ],
             );
           },
@@ -186,40 +199,51 @@ class CategoriesTab extends ConsumerWidget {
         : iconController.text.trim();
 
     if (category == null) {
-      await dao.insertCategory(CategoriesCompanion.insert(
-        id: _uuid.v4(),
-        name: nameController.text.trim(),
-        icon: Value(iconVal),
-        color: Value(color),
-        displayOrder: Value(order),
-        department: Value(dept),
-      ));
+      await dao.insertCategory(
+        CategoriesCompanion.insert(
+          id: _uuid.v4(),
+          name: nameController.text.trim(),
+          icon: Value(iconVal),
+          color: Value(color),
+          displayOrder: Value(order),
+          department: Value(dept),
+        ),
+      );
     } else {
-      await dao.updateCategory(CategoriesCompanion(
-        id: Value(category.id),
-        name: Value(nameController.text.trim()),
-        icon: Value(iconVal),
-        color: Value(color),
-        displayOrder: Value(order),
-        department: Value(dept),
-      ));
+      await dao.updateCategory(
+        CategoriesCompanion(
+          id: Value(category.id),
+          name: Value(nameController.text.trim()),
+          icon: Value(iconVal),
+          color: Value(color),
+          displayOrder: Value(order),
+          department: Value(dept),
+        ),
+      );
     }
   }
 
   String _deptName(CategoryDepartment d) => switch (d) {
-        CategoryDepartment.kitchen => '🍳 مطبخ',
-        CategoryDepartment.bar => '🍹 بار',
-        CategoryDepartment.general => '📦 عام',
-      };
+    CategoryDepartment.kitchen => '🍳 مطبخ',
+    CategoryDepartment.bar => '🍹 بار',
+    CategoryDepartment.general => '📦 عام',
+  };
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, String id) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('حذف الفئة؟'),
         content: const Text('سيؤثر هذا على المنتجات المرتبطة بها.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(context).pop(true),

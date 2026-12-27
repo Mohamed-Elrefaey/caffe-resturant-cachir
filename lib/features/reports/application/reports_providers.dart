@@ -66,14 +66,23 @@ class ReportData {
   );
 }
 
-final reportDataProvider = FutureProvider.family<ReportData, ReportDateRange>((ref, range) async {
+final reportDataProvider = FutureProvider.family<ReportData, ReportDateRange>((
+  ref,
+  range,
+) async {
   final ordersDao = ref.watch(ordersDaoProvider);
   final productsDao = ref.watch(productsDaoProvider);
   final categoriesDao = ref.watch(categoriesDaoProvider);
   final expensesDao = ref.watch(expensesDaoProvider);
 
-  final orders = await ordersDao.paidOrdersBetween(range.start.toUtc(), range.end.toUtc());
-  final expenses = await expensesDao.expensesBetween(range.start.toUtc(), range.end.toUtc());
+  final orders = await ordersDao.paidOrdersBetween(
+    range.start.toUtc(),
+    range.end.toUtc(),
+  );
+  final expenses = await expensesDao.expensesBetween(
+    range.start.toUtc(),
+    range.end.toUtc(),
+  );
 
   if (orders.isEmpty && expenses.isEmpty) return ReportData.empty;
 
@@ -92,7 +101,8 @@ final reportDataProvider = FutureProvider.family<ReportData, ReportDateRange>((r
     final hour = order.paidAt!.toLocal().hour;
     salesByHour[hour] = (salesByHour[hour] ?? 0) + order.totalAmount;
     if (order.paymentMethod != null) {
-      salesByPayment[order.paymentMethod!] = (salesByPayment[order.paymentMethod!] ?? 0) + order.totalAmount;
+      salesByPayment[order.paymentMethod!] =
+          (salesByPayment[order.paymentMethod!] ?? 0) + order.totalAmount;
     }
 
     final items = await ordersDao.itemsForOrder(order.id);
@@ -101,22 +111,29 @@ final reportDataProvider = FutureProvider.family<ReportData, ReportDateRange>((r
       final modsExtra = mods.fold<int>(0, (s, m) => s + m.extraPrice);
       final lineTotal = (item.price + modsExtra) * item.quantity;
 
-      final agg = productAgg.putIfAbsent(item.productId, () => TopProductAgg(item.name));
+      final agg = productAgg.putIfAbsent(
+        item.productId,
+        () => TopProductAgg(item.name),
+      );
       agg.quantity += item.quantity;
       agg.total += lineTotal;
 
-      final product = productCache[item.productId] ??= await productsDao.getById(item.productId);
+      final product = productCache[item.productId] ??= await productsDao
+          .getById(item.productId);
       if (product != null) {
         totalCogs += product.cost * item.quantity;
         final categoryName = categoryNameCache[product.categoryId] ??=
-            (await categoriesDao.getById(product.categoryId))?.name ?? 'غير مصنف';
-        categoryAgg[categoryName] = (categoryAgg[categoryName] ?? 0) + lineTotal;
+            (await categoriesDao.getById(product.categoryId))?.name ??
+            'غير مصنف';
+        categoryAgg[categoryName] =
+            (categoryAgg[categoryName] ?? 0) + lineTotal;
       }
     }
   }
 
   final totalExpenses = expenses.fold<int>(0, (s, e) => s + e.amount);
-  final topProducts = productAgg.values.toList()..sort((a, b) => b.total.compareTo(a.total));
+  final topProducts = productAgg.values.toList()
+    ..sort((a, b) => b.total.compareTo(a.total));
 
   return ReportData(
     totalSales: totalSales,

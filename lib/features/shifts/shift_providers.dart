@@ -19,7 +19,9 @@ class HandoverNotifier extends Notifier<Handover?> {
   void set(Handover? h) => state = h;
 }
 
-final handoverProvider = NotifierProvider<HandoverNotifier, Handover?>(HandoverNotifier.new);
+final handoverProvider = NotifierProvider<HandoverNotifier, Handover?>(
+  HandoverNotifier.new,
+);
 
 /// "Remind me in 5 minutes" at the end of a shift.
 class SnoozeNotifier extends Notifier<DateTime?> {
@@ -29,7 +31,9 @@ class SnoozeNotifier extends Notifier<DateTime?> {
   void clear() => state = null;
 }
 
-final shiftSnoozeProvider = NotifierProvider<SnoozeNotifier, DateTime?>(SnoozeNotifier.new);
+final shiftSnoozeProvider = NotifierProvider<SnoozeNotifier, DateTime?>(
+  SnoozeNotifier.new,
+);
 
 /// The shift's scheduled end has passed and it hasn't been snoozed:
 /// new orders are blocked until the count is done.
@@ -40,8 +44,10 @@ bool isShiftOverdue(Shift? shift, DateTime now, DateTime? snoozedUntil) {
   return snoozedUntil == null || !now.isBefore(snoozedUntil);
 }
 
-final shiftOverdueProvider = Provider<bool>((ref) => isShiftOverdue(
-      ref.watch(authProvider).shift,
-      ref.watch(clockProvider)(),
-      ref.watch(shiftSnoozeProvider),
-    ));
+final shiftOverdueProvider = Provider<bool>(
+  (ref) => isShiftOverdue(
+    ref.watch(authProvider).shift,
+    ref.watch(clockProvider)(),
+    ref.watch(shiftSnoozeProvider),
+  ),
+);

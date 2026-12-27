@@ -33,21 +33,26 @@ String _date(DateTime d) {
 }
 
 String _typeLabel(OrderType t) => switch (t) {
-      OrderType.dineIn => 'صالة',
-      OrderType.takeaway => 'تيك أواي',
-      OrderType.delivery => 'دليفري',
-    };
+  OrderType.dineIn => 'صالة',
+  OrderType.takeaway => 'تيك أواي',
+  OrderType.delivery => 'دليفري',
+};
 
 String _statusLabel(OrderStatus s) => switch (s) {
-      OrderStatus.open => 'مفتوح',
-      OrderStatus.inKitchen => 'في المطبخ',
-      OrderStatus.ready => 'جاهز',
-      OrderStatus.paid => 'مدفوع',
-      OrderStatus.cancelled => 'ملغي',
-    };
+  OrderStatus.open => 'مفتوح',
+  OrderStatus.inKitchen => 'في المطبخ',
+  OrderStatus.ready => 'جاهز',
+  OrderStatus.paid => 'مدفوع',
+  OrderStatus.cancelled => 'ملغي',
+};
 
-Future<String?> _askText(BuildContext context,
-    {required String title, String initial = '', String label = '', bool phone = false}) {
+Future<String?> _askText(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  String label = '',
+  bool phone = false,
+}) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -62,9 +67,14 @@ Future<String?> _askText(BuildContext context,
         decoration: InputDecoration(labelText: label),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('إلغاء'),
+        ),
         ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('حفظ')),
+          onPressed: () => Navigator.pop(ctx, c.text.trim()),
+          child: const Text('حفظ'),
+        ),
       ],
     ),
   );
@@ -93,54 +103,72 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('عميل جديد'),
       ),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'بحث بالاسم أو رقم التليفون',
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'بحث بالاسم أو رقم التليفون',
+              ),
+              onChanged: (v) => setState(() => _q = v.trim()),
             ),
-            onChanged: (v) => setState(() => _q = v.trim()),
           ),
-        ),
-        Expanded(
-          child: async.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('$e')),
-            data: (all) {
-              final q = normalizePhone(_q);
-              final list = _q.isEmpty
-                  ? all
-                  : all
-                      .where((c) =>
-                          c.customer.name.toLowerCase().contains(_q.toLowerCase()) ||
-                          (q.isNotEmpty && c.phones.any((p) => p.contains(q))))
-                      .toList();
-              if (list.isEmpty) {
-                return Center(
-                    child: Text(all.isEmpty ? 'لا يوجد عملاء بعد' : 'لا توجد نتائج'));
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.only(bottom: 80),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final c = list[i];
-                  return ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.person)),
-                    title: Text(c.customer.name),
-                    subtitle: Text(c.phones.isEmpty ? 'بدون رقم' : c.phones.join('  •  ')),
-                    trailing: Text('${c.ordersCount} طلب  •  ${formatMoney(c.totalSpent)}'),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => CustomerDetailScreen(customerId: c.customer.id))),
+          Expanded(
+            child: async.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('$e')),
+              data: (all) {
+                final q = normalizePhone(_q);
+                final list = _q.isEmpty
+                    ? all
+                    : all
+                          .where(
+                            (c) =>
+                                c.customer.name.toLowerCase().contains(
+                                  _q.toLowerCase(),
+                                ) ||
+                                (q.isNotEmpty &&
+                                    c.phones.any((p) => p.contains(q))),
+                          )
+                          .toList();
+                if (list.isEmpty) {
+                  return Center(
+                    child: Text(
+                      all.isEmpty ? 'لا يوجد عملاء بعد' : 'لا توجد نتائج',
+                    ),
                   );
-                },
-              );
-            },
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.only(bottom: 80),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final c = list[i];
+                    return ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.person)),
+                      title: Text(c.customer.name),
+                      subtitle: Text(
+                        c.phones.isEmpty ? 'بدون رقم' : c.phones.join('  •  '),
+                      ),
+                      trailing: Text(
+                        '${c.ordersCount} طلب  •  ${formatMoney(c.totalSpent)}',
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              CustomerDetailScreen(customerId: c.customer.id),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -154,27 +182,41 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
         title: const Text('عميل جديد'),
         content: SizedBox(
           width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
                 controller: name,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'الاسم')),
-            const Gap(8),
-            TextField(
+                decoration: const InputDecoration(labelText: 'الاسم'),
+              ),
+              const Gap(8),
+              TextField(
                 controller: phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'رقم التليفون')),
-            const Gap(8),
-            TextField(
+                decoration: const InputDecoration(labelText: 'رقم التليفون'),
+              ),
+              const Gap(8),
+              TextField(
                 controller: address,
                 minLines: 1,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'العنوان بالكامل (اختياري)')),
-          ]),
+                decoration: const InputDecoration(
+                  labelText: 'العنوان بالكامل (اختياري)',
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -184,7 +226,8 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       return;
     }
     final dao = ref.read(customersDaoProvider);
-    if (phone.text.trim().isNotEmpty && await dao.findByPhone(phone.text) != null) {
+    if (phone.text.trim().isNotEmpty &&
+        await dao.findByPhone(phone.text) != null) {
       if (mounted) _snack(context, 'رقم التليفون مسجل لعميل آخر');
       return;
     }
@@ -192,8 +235,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     await dao.addPhone(id, phone.text);
     await dao.addAddress(id, address.text);
     if (mounted) {
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => CustomerDetailScreen(customerId: id)));
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => CustomerDetailScreen(customerId: id)),
+      );
     }
   }
 }
@@ -206,16 +250,21 @@ class CustomerDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final customer = ref.watch(_customerProvider(customerId)).value;
     final phones = ref.watch(_phonesProvider(customerId)).value ?? const [];
-    final addresses = ref.watch(_addressesProvider(customerId)).value ?? const [];
+    final addresses =
+        ref.watch(_addressesProvider(customerId)).value ?? const [];
     final orders = ref.watch(_ordersProvider(customerId)).value ?? const [];
     final dao = ref.read(customersDaoProvider);
     final role = ref.watch(authProvider).employee?.role;
-    final canDelete = role == EmployeeRole.admin || role == EmployeeRole.manager;
+    final canDelete =
+        role == EmployeeRole.admin || role == EmployeeRole.manager;
     final paid = orders.where((o) => o.status == OrderStatus.paid);
     final spent = paid.fold<int>(0, (s, o) => s + o.totalAmount);
 
     if (customer == null) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: Text('العميل غير موجود')));
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('العميل غير موجود')),
+      );
     }
 
     return Scaffold(
@@ -226,9 +275,15 @@ class CustomerDetailScreen extends ConsumerWidget {
             tooltip: 'تعديل الاسم',
             icon: const Icon(Icons.edit),
             onPressed: () async {
-              final v = await _askText(context,
-                  title: 'تعديل الاسم', initial: customer.name, label: 'الاسم');
-              if (v != null && v.isNotEmpty) await dao.updateCustomer(customerId, name: v);
+              final v = await _askText(
+                context,
+                title: 'تعديل الاسم',
+                initial: customer.name,
+                label: 'الاسم',
+              );
+              if (v != null && v.isNotEmpty) {
+                await dao.updateCustomer(customerId, name: v);
+              }
             },
           ),
           if (canDelete)
@@ -241,12 +296,17 @@ class CustomerDetailScreen extends ConsumerWidget {
                   builder: (ctx) => AlertDialog(
                     title: const Text('حذف العميل؟'),
                     content: const Text(
-                        'سيتم حذف أرقامه وعناوينه. طلباته السابقة تبقى في السجل.'),
+                      'سيتم حذف أرقامه وعناوينه. طلباته السابقة تبقى في السجل.',
+                    ),
                     actions: [
                       TextButton(
-                          onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('إلغاء'),
+                      ),
                       ElevatedButton(
-                          onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('حذف'),
+                      ),
                     ],
                   ),
                 );
@@ -258,86 +318,125 @@ class CustomerDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 12, runSpacing: 8, children: [
-          Chip(avatar: const Icon(Icons.receipt_long, size: 18), label: Text('${orders.length} طلب')),
-          Chip(avatar: const Icon(Icons.payments_outlined, size: 18), label: Text(formatMoney(spent))),
-          Chip(
-              avatar: const Icon(Icons.event, size: 18),
-              label: Text('عميل منذ ${_date(customer.createdAt).split(' ').first}')),
-        ]),
-        const Gap(16),
-        _Section(
-          title: 'أرقام التليفون',
-          onAdd: () async {
-            final v = await _askText(context, title: 'إضافة رقم', label: 'رقم التليفون', phone: true);
-            if (v == null || v.isEmpty) return;
-            if (!await dao.addPhone(customerId, v) && context.mounted) {
-              _snack(context, 'الرقم مسجل لعميل آخر');
-            }
-          },
-          children: [
-            if (phones.isEmpty) const Text('لا توجد أرقام'),
-            for (final p in phones)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.phone),
-                title: Text(p.phone, textDirection: TextDirection.ltr),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => dao.deletePhone(p.id),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Chip(
+                avatar: const Icon(Icons.receipt_long, size: 18),
+                label: Text('${orders.length} طلب'),
+              ),
+              Chip(
+                avatar: const Icon(Icons.payments_outlined, size: 18),
+                label: Text(formatMoney(spent)),
+              ),
+              Chip(
+                avatar: const Icon(Icons.event, size: 18),
+                label: Text(
+                  'عميل منذ ${_date(customer.createdAt).split(' ').first}',
                 ),
               ),
-          ],
-        ),
-        _Section(
-          title: 'العناوين',
-          onAdd: () async {
-            final v = await _askText(context, title: 'إضافة عنوان', label: 'العنوان بالكامل');
-            if (v != null && v.isNotEmpty) await dao.addAddress(customerId, v);
-          },
-          children: [
-            if (addresses.isEmpty) const Text('لا توجد عناوين'),
-            for (final a in addresses)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.location_on_outlined),
-                title: Text(a.address),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    icon: const Icon(Icons.edit, size: 18),
-                    onPressed: () async {
-                      final v = await _askText(context,
-                          title: 'تعديل العنوان', initial: a.address, label: 'العنوان بالكامل');
-                      if (v != null && v.isNotEmpty) await dao.updateAddress(a.id, v);
-                    },
-                  ),
-                  IconButton(
+            ],
+          ),
+          const Gap(16),
+          _Section(
+            title: 'أرقام التليفون',
+            onAdd: () async {
+              final v = await _askText(
+                context,
+                title: 'إضافة رقم',
+                label: 'رقم التليفون',
+                phone: true,
+              );
+              if (v == null || v.isEmpty) return;
+              if (!await dao.addPhone(customerId, v) && context.mounted) {
+                _snack(context, 'الرقم مسجل لعميل آخر');
+              }
+            },
+            children: [
+              if (phones.isEmpty) const Text('لا توجد أرقام'),
+              for (final p in phones)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.phone),
+                  title: Text(p.phone, textDirection: TextDirection.ltr),
+                  trailing: IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => dao.deleteAddress(a.id),
+                    onPressed: () => dao.deletePhone(p.id),
                   ),
-                ]),
-              ),
-          ],
-        ),
-        _Section(
-          title: 'الطلبات',
-          children: [
-            if (orders.isEmpty) const Text('لا توجد طلبات'),
-            for (final o in orders)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.receipt_outlined),
-                title: Text('طلب #${o.orderNumber} • ${_typeLabel(o.type)}'),
-                subtitle: Text(
-                    '${_date(o.createdAt)}${o.customerAddress.isNotEmpty ? '\n${o.customerAddress}' : ''}'),
-                isThreeLine: o.customerAddress.isNotEmpty,
-                trailing: Text('${formatMoney(o.totalAmount)}  •  ${_statusLabel(o.status)}'),
-                onTap: () => _showOrder(context, ref, o),
-              ),
-          ],
-        ),
-      ]),
+                ),
+            ],
+          ),
+          _Section(
+            title: 'العناوين',
+            onAdd: () async {
+              final v = await _askText(
+                context,
+                title: 'إضافة عنوان',
+                label: 'العنوان بالكامل',
+              );
+              if (v != null && v.isNotEmpty) {
+                await dao.addAddress(customerId, v);
+              }
+            },
+            children: [
+              if (addresses.isEmpty) const Text('لا توجد عناوين'),
+              for (final a in addresses)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: Text(a.address),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, size: 18),
+                        onPressed: () async {
+                          final v = await _askText(
+                            context,
+                            title: 'تعديل العنوان',
+                            initial: a.address,
+                            label: 'العنوان بالكامل',
+                          );
+                          if (v != null && v.isNotEmpty) {
+                            await dao.updateAddress(a.id, v);
+                          }
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => dao.deleteAddress(a.id),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          _Section(
+            title: 'الطلبات',
+            children: [
+              if (orders.isEmpty) const Text('لا توجد طلبات'),
+              for (final o in orders)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.receipt_outlined),
+                  title: Text('طلب #${o.orderNumber} • ${_typeLabel(o.type)}'),
+                  subtitle: Text(
+                    '${_date(o.createdAt)}${o.customerAddress.isNotEmpty ? '\n${o.customerAddress}' : ''}',
+                  ),
+                  isThreeLine: o.customerAddress.isNotEmpty,
+                  trailing: Text(
+                    '${formatMoney(o.totalAmount)}  •  ${_statusLabel(o.status)}',
+                  ),
+                  onTap: () => _showOrder(context, ref, o),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -350,26 +449,42 @@ class CustomerDetailScreen extends ConsumerWidget {
         title: Text('طلب #${o.orderNumber}'),
         content: SizedBox(
           width: 420,
-          child: ListView(shrinkWrap: true, children: [
-            Text('${_typeLabel(o.type)} • ${_statusLabel(o.status)} • ${_date(o.createdAt)}'),
-            if (o.customerAddress.isNotEmpty) Text('العنوان: ${o.customerAddress}'),
-            const Divider(),
-            for (final it in full.items)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text('${it.item.quantity} × ${it.item.name}'),
-                subtitle: it.modifiers.isEmpty
-                    ? null
-                    : Text(it.modifiers.map((m) => m.modifierName).join('، ')),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(
+                '${_typeLabel(o.type)} • ${_statusLabel(o.status)} • ${_date(o.createdAt)}',
               ),
-            const Divider(),
-            if (o.deliveryFee > 0) Text('التوصيل: ${formatMoney(o.deliveryFee)}'),
-            Text('الإجمالي: ${formatMoney(o.totalAmount)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-          ]),
+              if (o.customerAddress.isNotEmpty)
+                Text('العنوان: ${o.customerAddress}'),
+              const Divider(),
+              for (final it in full.items)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${it.item.quantity} × ${it.item.name}'),
+                  subtitle: it.modifiers.isEmpty
+                      ? null
+                      : Text(
+                          it.modifiers.map((m) => m.modifierName).join('، '),
+                        ),
+                ),
+              const Divider(),
+              if (o.deliveryFee > 0)
+                Text('التوصيل: ${formatMoney(o.deliveryFee)}'),
+              Text(
+                'الإجمالي: ${formatMoney(o.totalAmount)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إغلاق'),
+          ),
+        ],
       ),
     );
   }
@@ -383,18 +498,27 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
+    margin: const EdgeInsets.only(bottom: 16),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               const Spacer(),
               if (onAdd != null)
-                TextButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('إضافة')),
-            ]),
-            ...children,
-          ]),
-        ),
-      );
+                TextButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add),
+                  label: const Text('إضافة'),
+                ),
+            ],
+          ),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }

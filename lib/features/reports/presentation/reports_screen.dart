@@ -53,16 +53,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       context: context,
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now().add(const Duration(days: 1)),
-      initialDateRange: DateTimeRange(start: _start, end: _end.subtract(const Duration(days: 1))),
+      initialDateRange: DateTimeRange(
+        start: _start,
+        end: _end.subtract(const Duration(days: 1)),
+      ),
     );
     if (result == null) return;
     setState(() {
-      _start = DateTime(result.start.year, result.start.month, result.start.day);
-      _end = DateTime(result.end.year, result.end.month, result.end.day).add(const Duration(days: 1));
+      _start = DateTime(
+        result.start.year,
+        result.start.month,
+        result.start.day,
+      );
+      _end = DateTime(
+        result.end.year,
+        result.end.month,
+        result.end.day,
+      ).add(const Duration(days: 1));
     });
   }
 
-  String _fmt(DateTime d) => '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+  String _fmt(DateTime d) =>
+      '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -88,16 +100,21 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             onPressed: reportAsync.value == null
                 ? null
                 : () => exportReportPdf(
-                      settings: ref.read(settingsProvider),
-                      range: range,
-                      data: reportAsync.value!,
-                    ),
+                    settings: ref.read(settingsProvider),
+                    range: range,
+                    data: reportAsync.value!,
+                  ),
           ),
           const Gap(8),
         ],
       ),
       body: reportAsync.when(
-        data: (data) => _ReportBody(range: range, data: data, dateLabel: '${_fmt(_start)} - ${_fmt(_end.subtract(const Duration(days: 1)))}'),
+        data: (data) => _ReportBody(
+          range: range,
+          data: data,
+          dateLabel:
+              '${_fmt(_start)} - ${_fmt(_end.subtract(const Duration(days: 1)))}',
+        ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('خطأ: $e')),
       ),
@@ -106,7 +123,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 }
 
 class _ReportBody extends StatelessWidget {
-  const _ReportBody({required this.range, required this.data, required this.dateLabel});
+  const _ReportBody({
+    required this.range,
+    required this.data,
+    required this.dateLabel,
+  });
 
   final ReportDateRange range;
   final ReportData data;
@@ -123,7 +144,10 @@ class _ReportBody extends StatelessWidget {
           const Gap(12),
           _SummaryGrid(data: data),
           const Gap(24),
-          Text('المبيعات حسب الساعة', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'المبيعات حسب الساعة',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const Gap(12),
           SizedBox(height: 220, child: _SalesByHourChart(data: data)),
           const Gap(24),
@@ -134,9 +158,15 @@ class _ReportBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('المبيعات حسب الفئة', style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'المبيعات حسب الفئة',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const Gap(12),
-                    SizedBox(height: 200, child: _SalesByCategoryChart(data: data)),
+                    SizedBox(
+                      height: 200,
+                      child: _SalesByCategoryChart(data: data),
+                    ),
                   ],
                 ),
               ),
@@ -145,7 +175,10 @@ class _ReportBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('المبيعات حسب طريقة الدفع', style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'المبيعات حسب طريقة الدفع',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const Gap(12),
                     _PaymentMethodBreakdown(data: data),
                   ],
@@ -164,12 +197,28 @@ class _ReportBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ملخص المصروفات والربح', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'ملخص المصروفات والربح',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const Gap(8),
-                  _row(context, 'إجمالي تكلفة البضاعة المباعة', formatMoney(data.totalCogs)),
-                  _row(context, 'إجمالي المصروفات', formatMoney(data.totalExpenses)),
+                  _row(
+                    context,
+                    'إجمالي تكلفة البضاعة المباعة',
+                    formatMoney(data.totalCogs),
+                  ),
+                  _row(
+                    context,
+                    'إجمالي المصروفات',
+                    formatMoney(data.totalExpenses),
+                  ),
                   const Divider(),
-                  _row(context, 'صافي الربح', formatMoney(data.netProfit), bold: true),
+                  _row(
+                    context,
+                    'صافي الربح',
+                    formatMoney(data.netProfit),
+                    bold: true,
+                  ),
                 ],
               ),
             ),
@@ -180,15 +229,26 @@ class _ReportBody extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String label, String value, {bool bold = false}) {
+  Widget _row(
+    BuildContext context,
+    String label,
+    String value, {
+    bool bold = false,
+  }) {
     final style = bold
-        ? Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gold, fontWeight: FontWeight.bold)
+        ? Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppColors.gold,
+            fontWeight: FontWeight.bold,
+          )
         : Theme.of(context).textTheme.bodyMedium;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: style), Text(value, style: style)],
+        children: [
+          Text(label, style: style),
+          Text(value, style: style),
+        ],
       ),
     );
   }
@@ -202,10 +262,30 @@ class _SummaryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      ('إجمالي المبيعات', formatMoney(data.totalSales), Icons.payments_outlined, AppColors.success),
-      ('عدد الطلبات', '${data.totalOrders}', Icons.receipt_long_outlined, AppColors.info),
-      ('متوسط الطلب', formatMoney(data.avgOrderValue), Icons.trending_up_outlined, AppColors.gold),
-      ('الأكثر مبيعًا', data.topProductName, Icons.star_outline, AppColors.warning),
+      (
+        'إجمالي المبيعات',
+        formatMoney(data.totalSales),
+        Icons.payments_outlined,
+        AppColors.success,
+      ),
+      (
+        'عدد الطلبات',
+        '${data.totalOrders}',
+        Icons.receipt_long_outlined,
+        AppColors.info,
+      ),
+      (
+        'متوسط الطلب',
+        formatMoney(data.avgOrderValue),
+        Icons.trending_up_outlined,
+        AppColors.gold,
+      ),
+      (
+        'الأكثر مبيعًا',
+        data.topProductName,
+        Icons.star_outline,
+        AppColors.warning,
+      ),
     ];
 
     return GridView.count(
@@ -225,8 +305,12 @@ class _SummaryGrid extends StatelessWidget {
                 children: [
                   Icon(icon, color: color),
                   const Gap(8),
-                  Text(value,
-                      style: Theme.of(context).textTheme.titleMedium, overflow: TextOverflow.ellipsis, maxLines: 1),
+                  Text(
+                    value,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                   Text(label, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
@@ -247,7 +331,9 @@ class _SalesByHourChart extends StatelessWidget {
     if (data.salesByHour.isEmpty) {
       return const Center(child: Text('لا توجد بيانات'));
     }
-    final maxY = data.salesByHour.values.fold<int>(0, (m, v) => v > m ? v : m).toDouble();
+    final maxY = data.salesByHour.values
+        .fold<int>(0, (m, v) => v > m ? v : m)
+        .toDouble();
 
     return BarChart(
       BarChartData(
@@ -255,18 +341,34 @@ class _SalesByHourChart extends StatelessWidget {
         barGroups: [
           for (var h = 0; h < 24; h++)
             if (data.salesByHour[h] != null)
-              BarChartGroupData(x: h, barRods: [
-                BarChartRodData(toY: data.salesByHour[h]!.toDouble(), color: AppColors.gold, width: 10),
-              ]),
+              BarChartGroupData(
+                x: h,
+                barRods: [
+                  BarChartRodData(
+                    toY: data.salesByHour[h]!.toDouble(),
+                    color: AppColors.gold,
+                    width: 10,
+                  ),
+                ],
+              ),
         ],
         titlesData: FlTitlesData(
-          leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              getTitlesWidget: (value, meta) => Text('${value.toInt()}', style: const TextStyle(fontSize: 12)),
+              getTitlesWidget: (value, meta) => Text(
+                '${value.toInt()}',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
           ),
         ),
@@ -300,9 +402,15 @@ class _SalesByCategoryChart extends StatelessWidget {
                   PieChartSectionData(
                     value: entries[i].value.toDouble(),
                     color: _categoryColors[i % _categoryColors.length],
-                    title: total == 0 ? '' : '${(entries[i].value / total * 100).round()}%',
+                    title: total == 0
+                        ? ''
+                        : '${(entries[i].value / total * 100).round()}%',
                     radius: 60,
-                    titleStyle: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
+                    titleStyle: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
               ],
               sectionsSpace: 2,
@@ -321,9 +429,19 @@ class _SalesByCategoryChart extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(
                     children: [
-                      Container(width: 10, height: 10, color: _categoryColors[i % _categoryColors.length]),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        color: _categoryColors[i % _categoryColors.length],
+                      ),
                       const Gap(6),
-                      Expanded(child: Text(entries[i].key, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
+                      Expanded(
+                        child: Text(
+                          entries[i].key,
+                          style: const TextStyle(fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -343,7 +461,10 @@ class _PaymentMethodBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (data.salesByPaymentMethod.isEmpty) {
-      return const Padding(padding: EdgeInsets.only(top: 20), child: Text('لا توجد بيانات'));
+      return const Padding(
+        padding: EdgeInsets.only(top: 20),
+        child: Text('لا توجد بيانات'),
+      );
     }
     return Column(
       children: [
@@ -354,7 +475,10 @@ class _PaymentMethodBreakdown extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(_paymentLabel(entry.key)),
-                Text(formatMoney(entry.value), style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  formatMoney(entry.value),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ],
             ),
           ),
@@ -382,11 +506,13 @@ class _TopProductsTable extends StatelessWidget {
         ],
         rows: [
           for (final p in data.topProducts)
-            DataRow(cells: [
-              DataCell(Text(p.name)),
-              DataCell(Text('${p.quantity}')),
-              DataCell(Text(formatMoney(p.total))),
-            ]),
+            DataRow(
+              cells: [
+                DataCell(Text(p.name)),
+                DataCell(Text('${p.quantity}')),
+                DataCell(Text(formatMoney(p.total))),
+              ],
+            ),
         ],
       ),
     );

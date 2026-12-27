@@ -17,12 +17,16 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return false;
   final handover = ref.read(handoverProvider);
   final now = ref.read(clockProvider)();
-  var selected = schedules.where((s) => s.id == handover?.scheduleId).firstOrNull ??
+  var selected =
+      schedules.where((s) => s.id == handover?.scheduleId).firstOrNull ??
       currentSchedule(schedules, now);
   final cash = TextEditingController(
-      text: handover == null ? '0' : (handover.cash / 100).toStringAsFixed(2));
+    text: handover == null ? '0' : (handover.cash / 100).toStringAsFixed(2),
+  );
 
-  final cashier = TextEditingController(text: ref.read(authProvider).employee?.name ?? '');
+  final cashier = TextEditingController(
+    text: ref.read(authProvider).employee?.name ?? '',
+  );
 
   final ok = await showDialog<bool>(
     context: context,
@@ -38,21 +42,27 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
               if (schedules.isNotEmpty) ...[
                 const Text('الوردية'),
                 const Gap(6),
-                Wrap(spacing: 8, runSpacing: 6, children: [
-                  for (final s in schedules)
-                    ChoiceChip(
-                      label: Text(scheduleLabel(s)),
-                      selected: selected?.id == s.id,
-                      onSelected: (_) => setState(() => selected = s),
-                    ),
-                ]),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final s in schedules)
+                      ChoiceChip(
+                        label: Text(scheduleLabel(s)),
+                        selected: selected?.id == s.id,
+                        onSelected: (_) => setState(() => selected = s),
+                      ),
+                  ],
+                ),
                 const Gap(14),
               ],
               if (handover != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('رصيد مُسلَّم من الوردية السابقة: ${formatMoney(handover.cash)}',
-                      style: const TextStyle(color: Colors.green)),
+                  child: Text(
+                    'رصيد مُسلَّم من الوردية السابقة: ${formatMoney(handover.cash)}',
+                    style: const TextStyle(color: Colors.green),
+                  ),
                 ),
               TextField(
                 controller: cashier,
@@ -65,7 +75,9 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
               const Gap(12),
               TextField(
                 controller: cash,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'رصيد الدرج الافتتاحي (بالجنيه)',
                   prefixIcon: Icon(Icons.payments_outlined),
@@ -75,7 +87,10 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('بدء الوردية'),
@@ -86,14 +101,21 @@ Future<bool> openShiftDialog(BuildContext context, WidgetRef ref) async {
   );
   if (ok != true) return false;
   final cents = ((double.tryParse(cash.text.trim()) ?? 0) * 100).round();
-  await ref.read(authProvider.notifier).startShift(cents, schedule: selected, cashierName: cashier.text);
+  await ref
+      .read(authProvider.notifier)
+      .startShift(cents, schedule: selected, cashierName: cashier.text);
   ref.read(handoverProvider.notifier).set(null);
   ref.read(shiftSnoozeProvider.notifier).clear();
   if (context.mounted) {
-    showToast(context, 'تم فتح ${selected?.name ?? 'الوردية'}', kind: ToastKind.success);
+    showToast(
+      context,
+      'تم فتح ${selected?.name ?? 'الوردية'}',
+      kind: ToastKind.success,
+    );
   }
   return true;
 }
 
 /// Label for the running shift, e.g. "الوردية الصباحية".
-String shiftTitle(Shift s) => s.scheduleName.isEmpty ? 'الوردية' : s.scheduleName;
+String shiftTitle(Shift s) =>
+    s.scheduleName.isEmpty ? 'الوردية' : s.scheduleName;

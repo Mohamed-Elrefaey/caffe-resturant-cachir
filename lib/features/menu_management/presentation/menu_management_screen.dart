@@ -24,8 +24,10 @@ class MenuManagementScreen extends StatelessWidget {
             TextButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.logout, color: Colors.white),
-              label: const Text('تسجيل خروج الإدارة',
-                  style: TextStyle(color: Colors.white)),
+              label: const Text(
+                'تسجيل خروج الإدارة',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
           bottom: const TabBar(

@@ -1,8 +1,6 @@
 import 'dart:async';
 import '../../../core/widgets/toast.dart';
 
-
-
 import 'package:drift/drift.dart' hide Column;
 
 import 'package:flutter/material.dart';
@@ -15,8 +13,6 @@ import 'package:gap/gap.dart';
 
 import 'package:uuid/uuid.dart';
 
-
-
 import '../../../core/database/dao_providers.dart';
 
 import '../../../core/database/daos/customers_dao.dart';
@@ -25,9 +21,7 @@ import '../../../core/database/database.dart';
 
 import '../../../core/database/tables.dart';
 
-
 import '../../../core/theme/app_colors.dart';
-
 
 import '../../../core/utils/money.dart';
 
@@ -39,26 +33,16 @@ import '../../shifts/shift_providers.dart';
 
 import '../application/order_workflow_service.dart';
 
-
-
 import '../../menu/application/menu_providers.dart';
 
 import 'modifier_dialog.dart';
 
-
-
 const _uuid = Uuid();
-
-
 
 enum PosMode { dineIn, takeaway, delivery }
 
-
-
 class PosScreen extends ConsumerStatefulWidget {
-
   const PosScreen({
-
     super.key,
 
     this.tableId,
@@ -66,10 +50,7 @@ class PosScreen extends ConsumerStatefulWidget {
     this.orderId,
 
     this.mode = PosMode.dineIn,
-
   });
-
-
 
   final String? tableId;
 
@@ -77,18 +58,11 @@ class PosScreen extends ConsumerStatefulWidget {
 
   final PosMode mode;
 
-
-
   @override
-
   ConsumerState<PosScreen> createState() => _PosScreenState();
-
 }
 
-
-
 class _PosScreenState extends ConsumerState<PosScreen> {
-
   String? _orderId;
 
   int? _orderNumber;
@@ -99,21 +73,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   late PosMode _mode;
 
-
-
   String? _selectedCategoryId;
 
   String _search = '';
-
-
 
   List<OrderItem> _items = [];
 
   final Map<String, List<OrderItemModifier>> _modsCache = {};
 
   StreamSubscription<List<OrderItem>>? _itemsSub;
-
-
 
   final _customerNameController = TextEditingController();
 
@@ -134,8 +102,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   DiscountType _discountType = DiscountType.fixed;
 
-
-
   PaymentMethod _paymentMethod = PaymentMethod.cash;
 
   final _cashController = TextEditingController();
@@ -144,16 +110,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   final _cardSplitController = TextEditingController(text: '0');
 
-
-
   bool _loadingOrder = false;
 
-
-
   @override
-
   void initState() {
-
     super.initState();
 
     _tableId = widget.tableId;
@@ -163,23 +123,14 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     _loadExisting();
 
     if (_tableId != null) {
-
       ref.read(sectionsTablesDaoProvider).getTable(_tableId!).then((t) {
-
         if (mounted) setState(() => _table = t);
-
       });
-
     }
-
   }
 
-
-
   @override
-
   void dispose() {
-
     _itemsSub?.cancel();
 
     _customerNameController.dispose();
@@ -205,31 +156,21 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     _cardSplitController.dispose();
 
     super.dispose();
-
   }
 
-
-
   Future<void> _loadExisting() async {
-
     final dao = ref.read(ordersDaoProvider);
 
     Order? existing;
 
     if (widget.orderId != null) {
-
       existing = await dao.getOrderById(widget.orderId!);
-
     } else if (_tableId != null) {
-
       existing = await dao.getOpenOrderForTable(_tableId!);
-
     }
 
     if (existing != null && mounted) {
-
       setState(() {
-
         _orderId = existing!.id;
 
         _orderNumber = existing.orderNumber;
@@ -255,86 +196,60 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         _discountType = existing.discountType;
 
         _discountController.text = _discountType == DiscountType.fixed
-
             ? (existing.discount / 100).toStringAsFixed(2)
-
             : existing.discount.toString();
 
         _taxController.text = (existing.tax / 100).toStringAsFixed(0);
-
       });
 
       if (_tableId != null && _table == null) {
-
         final table = await ref
-
             .read(sectionsTablesDaoProvider)
-
             .getTable(_tableId!);
 
         if (mounted) setState(() => _table = table);
-
       }
 
       _listenItems();
-
     }
-
   }
 
-
-
   PosMode _orderTypeToMode(OrderType t) {
-
     switch (t) {
-
       case OrderType.dineIn:
-
         return PosMode.dineIn;
 
       case OrderType.takeaway:
-
         return PosMode.takeaway;
 
       case OrderType.delivery:
-
         return PosMode.delivery;
-
     }
-
   }
 
-
-
   OrderType get _orderType {
-
     switch (_mode) {
-
       case PosMode.dineIn:
-
         return OrderType.dineIn;
 
       case PosMode.takeaway:
-
         return OrderType.takeaway;
 
       case PosMode.delivery:
-
         return OrderType.delivery;
-
     }
-
   }
 
-
-
   Future<void> _ensureOrder() async {
-
     if (_orderId != null) return;
 
     final shift = ref.read(authProvider).shift;
     if (shift == null ||
-        isShiftOverdue(shift, ref.read(clockProvider)(), ref.read(shiftSnoozeProvider))) {
+        isShiftOverdue(
+          shift,
+          ref.read(clockProvider)(),
+          ref.read(shiftSnoozeProvider),
+        )) {
       throw StateError('no open shift');
     }
 
@@ -351,9 +266,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final orderNumber = await dao.nextOrderNumber();
 
     await dao.insertOrder(
-
       OrdersCompanion.insert(
-
         id: id,
 
         employeeId: employee.id,
@@ -365,15 +278,11 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         tableId: Value(_tableId),
 
         orderNumber: Value(orderNumber),
-
       ),
-
     );
 
     if (_tableId != null) {
-
       await ref.read(sectionsTablesDaoProvider).setOccupied(_tableId!, true);
-
     }
 
     await dao.logAudit(
@@ -386,96 +295,59 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     if (!mounted) return;
 
     setState(() {
-
       _orderId = id;
 
       _orderNumber = orderNumber;
 
       _loadingOrder = false;
-
     });
 
     _listenItems();
-
   }
 
-
-
   void _listenItems() {
-
     _itemsSub?.cancel();
 
     _itemsSub = ref
-
         .read(ordersDaoProvider)
-
         .watchItemsForOrder(_orderId!)
-
         .listen((items) async {
-
           final dao = ref.read(ordersDaoProvider);
 
           for (final item in items) {
-
             if (!_modsCache.containsKey(item.id)) {
-
               _modsCache[item.id] = await dao.modifiersForItem(item.id);
-
             }
-
           }
 
           if (mounted) setState(() => _items = items);
-
         });
-
   }
 
-
-
   int get _subtotal => _items.fold<int>(0, (sum, item) {
-
     final extra = (_modsCache[item.id] ?? const []).fold<int>(
-
       0,
 
       (s, m) => s + m.extraPrice,
-
     );
 
     return sum + (item.price + extra) * item.quantity;
-
   });
-
-
 
   double get _taxPercent => double.tryParse(_taxController.text.trim()) ?? 0;
 
-
-
   int get _taxAmount => (_subtotal * _taxPercent / 100).round();
 
-
-
   double get _discountInput =>
-
       double.tryParse(_discountController.text.trim()) ?? 0;
 
-
-
   int get _discountAmount {
-
     if (_discountType == DiscountType.percent) {
-
       return (_subtotal * _discountInput / 100).round();
-
     }
 
     return (_discountInput * 100).round();
-
   }
-
-
 
   int get _deliveryFee =>
       _mode == PosMode.delivery ? _parseMoney(_deliveryFeeController.text) : 0;
@@ -484,51 +356,42 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       _mode == PosMode.dineIn ? _parseMoney(_serviceController.text) : 0;
 
   int get _total {
-
-    final t = _subtotal + _taxAmount - _discountAmount + _deliveryFee + _serviceCharge;
+    final t =
+        _subtotal +
+        _taxAmount -
+        _discountAmount +
+        _deliveryFee +
+        _serviceCharge;
 
     return t < 0 ? 0 : t;
-
   }
 
-
-
   /// "25" for whole pounds, "25.50" otherwise (never "25.00").
-  String _moneyText(int piastres) =>
-      piastres % 100 == 0 ? '${piastres ~/ 100}' : (piastres / 100).toStringAsFixed(2);
+  String _moneyText(int piastres) => piastres % 100 == 0
+      ? '${piastres ~/ 100}'
+      : (piastres / 100).toStringAsFixed(2);
 
   int _parseMoney(String text) =>
-
       ((double.tryParse(text.trim()) ?? 0) * 100).round();
 
-
-
   Future<void> _addToCart(Product product) async {
-
     final groups = await ref.read(
-
       modifierGroupsForProductProvider(product.id).future,
-
     );
 
     List<SelectedModifier> mods = const [];
 
     String notes = '';
 
-
-
     if (groups.isNotEmpty) {
-
       if (!mounted) return;
 
       final result = await showModifierDialog(
-
         context,
 
         product: product,
 
         groups: groups,
-
       );
 
       if (result == null) return;
@@ -536,65 +399,38 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       mods = result.modifiers;
 
       notes = result.notes;
-
     }
-
-
 
     await _ensureOrder();
 
     final dao = ref.read(ordersDaoProvider);
 
-
-
     if (groups.isEmpty) {
-
       final existingCandidates = _items
-
-          .where(
-
-            (i) =>
-
-                i.productId == product.id &&
-
-                i.notes.isEmpty,
-
-          )
-
+          .where((i) => i.productId == product.id && i.notes.isEmpty)
           .toList();
 
       if (existingCandidates.isNotEmpty) {
-
         final item = existingCandidates.first;
 
         await dao.updateOrderItem(
-
           OrderItemsCompanion(
-
             id: Value(item.id),
 
             quantity: Value(item.quantity + 1),
-
           ),
-
         );
 
         await _audit('add_item', '${product.name} +1 (${item.quantity + 1})');
 
         return;
-
       }
-
     }
-
-
 
     final itemId = _uuid.v4();
 
     await dao.insertOrderItem(
-
       OrderItemsCompanion.insert(
-
         id: itemId,
 
         orderId: _orderId!,
@@ -608,17 +444,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         quantity: const Value(1),
 
         notes: Value(notes),
-
       ),
-
     );
 
     for (final m in mods) {
-
       await dao.insertOrderItemModifier(
-
         OrderItemModifiersCompanion.insert(
-
           id: _uuid.v4(),
 
           orderItemId: itemId,
@@ -628,18 +459,16 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           extraPrice: Value(m.extraPrice),
 
           kind: Value(m.kind),
-
         ),
-
       );
-
     }
 
     await _audit('add_item', product.name);
-
   }
 
-  Future<void> _audit(String action, String details) => ref.read(ordersDaoProvider).logAudit(
+  Future<void> _audit(String action, String details) => ref
+      .read(ordersDaoProvider)
+      .logAudit(
         employeeId: ref.read(authProvider).employee?.id,
         orderId: _orderId,
         action: action,
@@ -654,12 +483,19 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   /// Reducing below what the kitchen already received needs admin/manager.
   Future<void> _setQuantity(OrderItem item, int newQty) async {
     final emp = ref.read(authProvider).employee;
-    final isManager = emp?.role == EmployeeRole.admin || emp?.role == EmployeeRole.manager;
+    final isManager =
+        emp?.role == EmployeeRole.admin || emp?.role == EmployeeRole.manager;
     if (newQty < item.sentQuantity && !isManager) {
-      showToast(context, 'لا يمكن تقليل صنف تم إرساله للمطبخ إلا بصلاحية مدير', kind: ToastKind.error);
+      showToast(
+        context,
+        'لا يمكن تقليل صنف تم إرساله للمطبخ إلا بصلاحية مدير',
+        kind: ToastKind.error,
+      );
       return;
     }
-    await ref.read(ordersDaoProvider).changeItemQuantity(
+    await ref
+        .read(ordersDaoProvider)
+        .changeItemQuantity(
           itemId: item.id,
           newQuantity: newQty,
           employeeId: emp?.id,
@@ -668,69 +504,47 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     if (newQty <= 0) _modsCache.remove(item.id);
   }
 
-
-
   Future<void> _editItemNotes(OrderItem item) async {
-
     final controller = TextEditingController(text: item.notes);
 
     final result = await showDialog<String>(
-
       context: context,
 
       builder: (context) => AlertDialog(
-
         title: const Text('ملاحظات الصنف'),
 
         content: TextField(
-
           controller: controller,
 
           maxLines: 3,
 
           autofocus: true,
-
         ),
 
         actions: [
-
           TextButton(
-
             onPressed: () => Navigator.of(context).pop(),
 
             child: const Text('إلغاء'),
-
           ),
 
           ElevatedButton(
-
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
 
             child: const Text('حفظ'),
-
           ),
-
         ],
-
       ),
-
     );
 
     if (result == null) return;
 
     await ref
-
         .read(ordersDaoProvider)
-
         .updateOrderItem(
-
           OrderItemsCompanion(id: Value(item.id), notes: Value(result)),
-
         );
-
   }
-
-
 
   bool get _hasUnsent => _items.any((i) => i.quantity > i.sentQuantity);
 
@@ -744,7 +558,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final seq = ++_lookupSeq;
     final dao = ref.read(customersDaoProvider);
     final c = await dao.findByPhone(phone);
-    final addresses = c == null ? const <CustomerAddress>[] : await dao.addressesFor(c.id);
+    final addresses = c == null
+        ? const <CustomerAddress>[]
+        : await dao.addressesFor(c.id);
     if (!mounted || seq != _lookupSeq) return;
     final previous = _customer;
     setState(() {
@@ -764,8 +580,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         _customerNameController.text = c.name;
       }
       if (switched || _customerAddressController.text.trim().isEmpty) {
-        _customerAddressController.text =
-            _savedAddresses.isEmpty ? '' : _savedAddresses.first;
+        _customerAddressController.text = _savedAddresses.isEmpty
+            ? ''
+            : _savedAddresses.first;
       }
     });
   }
@@ -780,7 +597,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     if (picked == null) return;
     var phone = picked.phones.isEmpty ? '' : picked.phones.first;
     if (picked.phones.length > 1 && mounted) {
-      phone = await showDialog<String>(
+      phone =
+          await showDialog<String>(
             context: context,
             builder: (ctx) => SimpleDialog(
               title: const Text('اختر رقم التليفون'),
@@ -816,13 +634,18 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
-    showToast(context, msg,
-        kind: error
-            ? ToastKind.error
-            : (msg.startsWith('✅') ? ToastKind.success : ToastKind.info));
+    showToast(
+      context,
+      msg,
+      kind: error
+          ? ToastKind.error
+          : (msg.startsWith('✅') ? ToastKind.success : ToastKind.info),
+    );
   }
 
-  Future<void> _saveOrderDetails() => ref.read(ordersDaoProvider).updateOrder(
+  Future<void> _saveOrderDetails() => ref
+      .read(ordersDaoProvider)
+      .updateOrder(
         OrdersCompanion(
           id: Value(_orderId!),
           customerName: Value(_customerNameController.text.trim()),
@@ -839,7 +662,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
     await _saveOrderDetails();
     final emp = ref.read(authProvider).employee!;
-    final r = await ref.read(orderWorkflowProvider).sendNewItems(
+    final r = await ref
+        .read(orderWorkflowProvider)
+        .sendNewItems(
           orderId: _orderId!,
           employeeId: emp.id,
           waiterName: ref.read(authProvider).cashierName,
@@ -850,10 +675,14 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       return;
     }
     if (r.failed > 0) {
-      _snack('⚠ تم الإرسال لكن فشلت طباعة ${r.failed} ريسيت — تأكد من توصيل الطابعة',
-          error: true);
+      _snack(
+        '⚠ تم الإرسال لكن فشلت طباعة ${r.failed} ريسيت — تأكد من توصيل الطابعة',
+        error: true,
+      );
     } else {
-      _snack('✅ تم إرسال ${r.batch!.batchNumber == 1 ? 'الطلب' : 'الإضافة'} للمطبخ');
+      _snack(
+        '✅ تم إرسال ${r.batch!.batchNumber == 1 ? 'الطلب' : 'الإضافة'} للمطبخ',
+      );
     }
     Navigator.pop(context);
   }
@@ -867,15 +696,19 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   Future<void> _payAndPrint({required bool sendNewItems}) async {
     if (_orderId == null || _items.isEmpty) return;
     if (_mode == PosMode.delivery && !_deliveryCustomerComplete()) {
-      _snack('أدخل بيانات العميل كاملة (الاسم، التليفون، العنوان)', error: true);
+      _snack(
+        'أدخل بيانات العميل كاملة (الاسم، التليفون، العنوان)',
+        error: true,
+      );
       return;
     }
     final total = _total;
     int? cashReceived;
     int? cardReceived;
     if (_paymentMethod == PaymentMethod.cash) {
-      final received =
-          _cashController.text.trim().isEmpty ? total : _parseMoney(_cashController.text);
+      final received = _cashController.text.trim().isEmpty
+          ? total
+          : _parseMoney(_cashController.text);
       if (received < total) {
         _snack('المبلغ المستلم أقل من الإجمالي', error: true);
         return;
@@ -895,7 +728,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
 
     final auth = ref.read(authProvider);
-    final r = await ref.read(orderWorkflowProvider).payOrder(
+    final r = await ref
+        .read(orderWorkflowProvider)
+        .payOrder(
           orderId: _orderId!,
           employeeId: auth.employee!.id,
           cashierName: auth.cashierName,
@@ -934,14 +769,16 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   }
 
   @override
-
   Widget build(BuildContext context) {
-
     final auth = ref.watch(authProvider);
 
     if (auth.shift == null) return const _NoShiftView();
 
-    if (isShiftOverdue(auth.shift, ref.watch(clockProvider)(), ref.watch(shiftSnoozeProvider))) {
+    if (isShiftOverdue(
+      auth.shift,
+      ref.watch(clockProvider)(),
+      ref.watch(shiftSnoozeProvider),
+    )) {
       return const _ShiftOverView();
     }
 
@@ -949,70 +786,46 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     final canPay = role != EmployeeRole.waiter;
 
-
-
     return CallbackShortcuts(
-
       bindings: {
-
         const SingleActivator(LogicalKeyboardKey.keyP, control: true): () {
-
           if (canPay) {
-
             _guarded(() => _payAndPrint(sendNewItems: _mode != PosMode.dineIn));
-
           }
-
         },
-
       },
 
       child: Focus(
-
         autofocus: true,
 
         child: Scaffold(
-
           appBar: AppBar(
-
             automaticallyImplyLeading: false,
 
             leading: IconButton(
-
               icon: const Icon(Icons.arrow_forward),
 
               tooltip: 'رجوع',
 
               onPressed: () => Navigator.pop(context),
-
             ),
 
             title: Text(
-
               _mode == PosMode.dineIn
-
                   ? (_table?.name ?? 'صالة')
-
                   : (_mode == PosMode.takeaway ? 'تيك أواي' : 'دليفري'),
-
             ),
-
           ),
 
           body: SafeArea(
-
             child: Row(
-
               crossAxisAlignment: CrossAxisAlignment.stretch,
 
               children: [
-
                 Expanded(
-
                   flex: 6,
 
                   child: _MenuPane(
-
                     onProductTap: _addToCart,
 
                     search: _search,
@@ -1022,21 +835,16 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     onSearchChanged: (v) => setState(() => _search = v),
 
                     onCategoryChanged: (v) =>
-
                         setState(() => _selectedCategoryId = v),
-
                   ),
-
                 ),
 
                 Container(width: 1, color: Theme.of(context).dividerColor),
 
                 Expanded(
-
                   flex: 4,
 
                   child: _OrderPanel(
-
                     mode: _mode,
 
                     tableName: _table?.name,
@@ -1077,7 +885,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
                     onPickCustomer: _pickCustomer,
 
-                    onSelectAddress: (a) => setState(() => _customerAddressController.text = a),
+                    onSelectAddress: (a) =>
+                        setState(() => _customerAddressController.text = a),
 
                     registeredCustomerName: _customer?.name,
 
@@ -1088,7 +897,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     discountType: _discountType,
 
                     onDiscountTypeChanged: (v) =>
-
                         setState(() => _discountType = v),
 
                     onRecalc: () => setState(() {}),
@@ -1104,7 +912,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     paymentMethod: _paymentMethod,
 
                     onPaymentMethodChanged: (v) =>
-
                         setState(() => _paymentMethod = v),
 
                     cashController: _cashController,
@@ -1119,40 +926,29 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
                     onDineInSendToKitchen: () => _guarded(_dineInSendToKitchen),
 
-                    onDeliveryPay: () => _guarded(() => _payAndPrint(sendNewItems: true)),
+                    onDeliveryPay: () =>
+                        _guarded(() => _payAndPrint(sendNewItems: true)),
 
-                    onTakeawayPay: () => _guarded(() => _payAndPrint(sendNewItems: true)),
+                    onTakeawayPay: () =>
+                        _guarded(() => _payAndPrint(sendNewItems: true)),
 
-                    onDineInPay: () => _guarded(() => _payAndPrint(sendNewItems: false)),
+                    onDineInPay: () =>
+                        _guarded(() => _payAndPrint(sendNewItems: false)),
 
                     onBack: () => Navigator.pop(context),
-
                   ),
-
                 ),
-
               ],
-
             ),
-
           ),
-
         ),
-
       ),
-
     );
-
   }
-
 }
 
-
-
 class _MenuPane extends ConsumerWidget {
-
   const _MenuPane({
-
     required this.onProductTap,
 
     required this.search,
@@ -1162,10 +958,7 @@ class _MenuPane extends ConsumerWidget {
     required this.onSearchChanged,
 
     required this.onCategoryChanged,
-
   });
-
-
 
   final ValueChanged<Product> onProductTap;
 
@@ -1177,46 +970,28 @@ class _MenuPane extends ConsumerWidget {
 
   final ValueChanged<String?> onCategoryChanged;
 
-
-
   @override
-
   Widget build(BuildContext context, WidgetRef ref) {
-
     final categoriesAsync = ref.watch(activeCategoriesProvider);
 
-
-
     final productsAsync = search.trim().isNotEmpty
-
         ? ref.watch(allActiveProductsProvider)
-
         : (selectedCategoryId == null
-
               ? ref.watch(allActiveProductsProvider)
-
               : ref.watch(productsByCategoryProvider(selectedCategoryId!)));
 
-
-
     return Column(
-
       crossAxisAlignment: CrossAxisAlignment.stretch,
 
       children: [
-
         Padding(
-
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
 
           child: TextField(
-
             decoration: const InputDecoration(
-
               hintText: 'ابحث عن صنف...',
 
               prefixIcon: Icon(Icons.search),
-
             ),
 
             onChanged: onSearchChanged,
@@ -1230,49 +1005,36 @@ class _MenuPane extends ConsumerWidget {
                   .firstOrNull;
               if (match != null) onProductTap(match);
             },
-
           ),
-
         ),
 
         SizedBox(
-
           height: 48,
 
           child: categoriesAsync.when(
-
             data: (categories) => ListView(
-
               scrollDirection: Axis.horizontal,
 
               padding: const EdgeInsets.symmetric(horizontal: 12),
 
               children: [
-
                 Padding(
-
                   padding: const EdgeInsets.symmetric(horizontal: 4),
 
                   child: ChoiceChip(
-
                     label: const Text('الكل'),
 
                     selected: selectedCategoryId == null,
 
                     onSelected: (_) => onCategoryChanged(null),
-
                   ),
-
                 ),
 
                 for (final cat in categories)
-
                   Padding(
-
                     padding: const EdgeInsets.symmetric(horizontal: 4),
 
                     child: ChoiceChip(
-
                       avatar: Text(cat.icon),
 
                       label: Text(cat.name),
@@ -1280,61 +1042,40 @@ class _MenuPane extends ConsumerWidget {
                       selected: selectedCategoryId == cat.id,
 
                       onSelected: (_) => onCategoryChanged(cat.id),
-
                     ),
-
                   ),
-
               ],
-
             ),
 
             loading: () => const SizedBox.shrink(),
 
             error: (_, _) => const SizedBox.shrink(),
-
           ),
-
         ),
 
         const Gap(8),
 
         Expanded(
-
           child: productsAsync.when(
-
             data: (products) {
-
               final filtered = search.trim().isEmpty
-
                   ? products
-
                   : products
-
                         .where(
-
                           (p) => p.name.toLowerCase().contains(
-
                             search.trim().toLowerCase(),
-
                           ),
-
                         )
-
                         .toList();
 
               if (filtered.isEmpty) {
-
                 return const Center(child: Text('لا توجد أصناف'));
-
               }
 
               return GridView.builder(
-
                 padding: const EdgeInsets.all(12),
 
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-
                   crossAxisCount: 4,
 
                   mainAxisSpacing: 12,
@@ -1342,95 +1083,63 @@ class _MenuPane extends ConsumerWidget {
                   crossAxisSpacing: 12,
 
                   childAspectRatio: 0.95,
-
                 ),
 
                 itemCount: filtered.length,
 
                 itemBuilder: (context, i) => _ProductCard(
-
                   product: filtered[i],
 
                   onTap: () => onProductTap(filtered[i]),
-
                 ),
-
               );
-
             },
 
             loading: () => const Center(child: CircularProgressIndicator()),
 
             error: (e, _) => Center(child: Text('خطأ: $e')),
-
           ),
-
         ),
-
       ],
-
     );
-
   }
-
 }
 
-
-
 class _ProductCard extends StatelessWidget {
-
   const _ProductCard({required this.product, required this.onTap});
-
-
 
   final Product product;
 
   final VoidCallback onTap;
 
-
-
   @override
-
   Widget build(BuildContext context) {
-
     return Card(
-
       child: InkWell(
-
         borderRadius: BorderRadius.circular(12),
 
         onTap: onTap,
 
         child: Padding(
-
           padding: const EdgeInsets.all(12),
 
           child: Column(
-
             crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-
-              Expanded(
-
+              const Expanded(
                 child: Center(
-
                   child: Icon(
-
                     Icons.fastfood_outlined,
 
                     size: 36,
 
                     color: AppColors.gold,
-
                   ),
-
                 ),
-
               ),
 
               Text(
-
                 product.name,
 
                 maxLines: 1,
@@ -1438,63 +1147,40 @@ class _ProductCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
 
                 style: Theme.of(context).textTheme.bodyMedium,
-
               ),
 
               const Gap(4),
 
               Row(
-
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                 children: [
-
                   Text(
-
                     formatMoney(product.price),
 
                     style: Theme.of(
-
                       context,
-
                     ).textTheme.bodySmall?.copyWith(color: AppColors.gold),
-
                   ),
 
                   if (product.preparationTime > 0)
-
                     Text(
-
                       '${product.preparationTime}د',
 
                       style: Theme.of(context).textTheme.bodySmall,
-
                     ),
-
                 ],
-
               ),
-
             ],
-
           ),
-
         ),
-
       ),
-
     );
-
   }
-
 }
 
-
-
 class _OrderPanel extends StatelessWidget {
-
   const _OrderPanel({
-
     required this.mode,
 
     required this.tableName,
@@ -1571,10 +1257,7 @@ class _OrderPanel extends StatelessWidget {
     required this.onDineInPay,
 
     required this.onBack,
-
   });
-
-
 
   final PosMode mode;
 
@@ -1653,54 +1336,34 @@ class _OrderPanel extends StatelessWidget {
 
   final VoidCallback onBack;
 
-
-
   String _modeLabel() {
-
     switch (mode) {
-
       case PosMode.dineIn:
-
         return 'صالة';
 
       case PosMode.takeaway:
-
         return 'تيك أواي';
 
       case PosMode.delivery:
-
         return 'دليفري';
-
     }
-
   }
 
-
-
   @override
-
   Widget build(BuildContext context) {
-
     return Column(
-
       crossAxisAlignment: CrossAxisAlignment.stretch,
 
       children: [
-
         Padding(
-
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
 
           child: Row(
-
             children: [
-
               IconButton(
-
                 icon: const Icon(Icons.arrow_forward),
 
                 onPressed: onBack,
-
               ),
 
               Chip(label: Text(_modeLabel())),
@@ -1708,83 +1371,56 @@ class _OrderPanel extends StatelessWidget {
               const Gap(8),
 
               if (mode == PosMode.dineIn && tableName != null)
-
                 Text(
-
                   tableName!,
 
                   style: Theme.of(context).textTheme.titleMedium,
-
                 ),
 
               const Spacer(),
 
               if (orderNumber != null)
-
                 Text(
-
                   'طلب #$orderNumber',
 
                   style: Theme.of(context).textTheme.titleMedium,
-
                 ),
-
             ],
-
           ),
-
         ),
 
         if (mode == PosMode.takeaway || mode == PosMode.delivery)
-
           Padding(
-
             padding: const EdgeInsets.symmetric(horizontal: 16),
 
             child: Column(
-
               children: [
-
                 Row(
-
                   children: [
-
                     Expanded(
-
                       child: TextField(
-
                         controller: customerNameController,
 
                         decoration: const InputDecoration(
-
                           labelText: 'اسم العميل',
-
                         ),
-
                       ),
-
                     ),
 
                     const Gap(8),
 
                     Expanded(
-
                       child: TextField(
-
                         controller: customerPhoneController,
 
                         decoration: const InputDecoration(
-
                           labelText: 'رقم الهاتف',
-
                         ),
 
                         keyboardType: TextInputType.phone,
 
                         onChanged: onPhoneChanged,
-
                       ),
-
                     ),
 
                     IconButton(
@@ -1792,141 +1428,146 @@ class _OrderPanel extends StatelessWidget {
                       icon: const Icon(Icons.person_search),
                       onPressed: onPickCustomer,
                     ),
-
                   ],
-
                 ),
 
                 if (mode == PosMode.delivery) ...[
-
                   const Gap(8),
 
                   TextField(
-
                     controller: customerAddressController,
 
-                    decoration: const InputDecoration(labelText: 'العنوان بالكامل'),
+                    decoration: const InputDecoration(
+                      labelText: 'العنوان بالكامل',
+                    ),
 
                     minLines: 1,
 
                     maxLines: 3,
-
                   ),
 
                   if (registeredCustomerName != null) ...[
                     const Gap(6),
-                    Row(children: [
-                      const Icon(Icons.verified_user_outlined, size: 16, color: Colors.green),
-                      const Gap(4),
-                      Expanded(
-                        child: Text('عميل مسجل: $registeredCustomerName',
-                            style: const TextStyle(fontSize: 12, color: Colors.green)),
-                      ),
-                    ]),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_user_outlined,
+                          size: 16,
+                          color: Colors.green,
+                        ),
+                        const Gap(4),
+                        Expanded(
+                          child: Text(
+                            'عميل مسجل: $registeredCustomerName',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.green,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     if (savedAddresses.isNotEmpty) ...[
                       const Gap(4),
                       // One row so the chips never push the cart list down: saved
                       // addresses scroll, "new address" stays pinned and visible.
                       SizedBox(
                         height: 40,
-                        child: Row(children: [
-                          Expanded(
-                            child: ListView(scrollDirection: Axis.horizontal, children: [
-                              for (final a in savedAddresses)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(end: 6),
-                                  child: ChoiceChip(
-                                    // One line: the full address is already in the field above.
-                                    label: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 220),
-                                      child: Text(a, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (final a in savedAddresses)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        end: 6,
+                                      ),
+                                      child: ChoiceChip(
+                                        // One line: the full address is already in the field above.
+                                        label: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 220,
+                                          ),
+                                          child: Text(
+                                            a,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        selected:
+                                            customerAddressController.text
+                                                .trim() ==
+                                            a,
+                                        onSelected: (_) => onSelectAddress(a),
+                                      ),
                                     ),
-                                    visualDensity: VisualDensity.compact,
-                                    selected: customerAddressController.text.trim() == a,
-                                    onSelected: (_) => onSelectAddress(a),
-                                  ),
-                                ),
-                            ]),
-                          ),
-                          ActionChip(
-                            visualDensity: VisualDensity.compact,
-                            avatar: const Icon(Icons.add_location_alt_outlined, size: 16),
-                            label: const Text('عنوان جديد'),
-                            onPressed: () => onSelectAddress(''),
-                          ),
-                        ]),
+                                ],
+                              ),
+                            ),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              avatar: const Icon(
+                                Icons.add_location_alt_outlined,
+                                size: 16,
+                              ),
+                              label: const Text('عنوان جديد'),
+                              onPressed: () => onSelectAddress(''),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
-
                 ],
-
               ],
-
             ),
-
           )
-
         else
-
           Padding(
-
             padding: const EdgeInsets.symmetric(horizontal: 16),
 
             child: ExpansionTile(
-
               title: const Text('بيانات العميل (اختياري)'),
 
               tilePadding: EdgeInsets.zero,
 
               children: [
-
                 TextField(
-
                   controller: customerNameController,
 
                   decoration: const InputDecoration(labelText: 'اسم العميل'),
-
                 ),
 
                 const Gap(8),
 
                 TextField(
-
                   controller: customerPhoneController,
 
                   decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-
                 ),
-
               ],
-
             ),
-
           ),
 
         const Divider(),
 
         Expanded(
-
           child: items.isEmpty
-
               ? const Center(child: Text('لا توجد أصناف في السلة'))
-
               : ListView.builder(
-
                   padding: const EdgeInsets.symmetric(horizontal: 16),
 
                   itemCount: items.length,
 
                   itemBuilder: (context, i) {
-
                     final item = items[i];
 
                     final mods = modsCache[item.id] ?? const [];
 
                     return _CartItemTile(
-
                       item: item,
 
                       modifiers: mods,
@@ -1936,47 +1577,34 @@ class _OrderPanel extends StatelessWidget {
                       onDelete: () => onDelete(item),
 
                       onEditNotes: () => onEditNotes(item),
-
                     );
-
                   },
-
                 ),
-
         ),
 
         const Divider(),
 
         Padding(
-
           padding: const EdgeInsets.symmetric(horizontal: 16),
 
           child: Column(
-
             children: [
-
               _TotalsRow(
-
                 label: 'الإجمالي الفرعي',
 
                 value: formatMoney(subtotal),
-
               ),
 
               Row(
-
                 children: [
-
                   const Text('الضريبة %'),
 
                   const Gap(8),
 
                   SizedBox(
-
                     width: 60,
 
                     child: TextField(
-
                       controller: taxController,
 
                       keyboardType: TextInputType.number,
@@ -1984,45 +1612,33 @@ class _OrderPanel extends StatelessWidget {
                       onChanged: (_) => onRecalc(),
 
                       decoration: const InputDecoration(
-
                         isDense: true,
 
                         contentPadding: EdgeInsets.symmetric(
-
                           horizontal: 8,
 
                           vertical: 8,
-
                         ),
-
                       ),
-
                     ),
-
                   ),
 
                   const Spacer(),
 
                   Text(formatMoney(taxAmount)),
-
                 ],
-
               ),
 
               Row(
-
                 children: [
-
                   const Text('الخصم'),
 
                   const Gap(8),
 
                   SizedBox(
-
                     width: 70,
 
                     child: TextField(
-
                       controller: discountController,
 
                       keyboardType: TextInputType.number,
@@ -2030,61 +1646,44 @@ class _OrderPanel extends StatelessWidget {
                       onChanged: (_) => onRecalc(),
 
                       decoration: const InputDecoration(
-
                         isDense: true,
 
                         contentPadding: EdgeInsets.symmetric(
-
                           horizontal: 8,
 
                           vertical: 8,
-
                         ),
-
                       ),
-
                     ),
-
                   ),
 
                   const Gap(8),
 
                   DropdownButton<DiscountType>(
-
                     value: discountType,
 
                     items: const [
-
                       DropdownMenuItem(
-
                         value: DiscountType.fixed,
 
                         child: Text('جنيه'),
-
                       ),
 
                       DropdownMenuItem(
-
                         value: DiscountType.percent,
 
                         child: Text('%'),
-
                       ),
-
                     ],
 
                     onChanged: (v) =>
-
                         v != null ? onDiscountTypeChanged(v) : null,
-
                   ),
 
                   const Spacer(),
 
                   Text('- ${formatMoney(discountAmount)}'),
-
                 ],
-
               ),
 
               if (mode == PosMode.dineIn)
@@ -2106,121 +1705,82 @@ class _OrderPanel extends StatelessWidget {
               const Gap(4),
 
               _TotalsRow(
-
                 label: 'الإجمالي',
 
                 value: formatMoney(total),
 
                 emphasized: true,
-
               ),
 
               const Gap(4),
 
               if (canPay)
-
                 RadioGroup<PaymentMethod>(
-
                   groupValue: paymentMethod,
 
                   onChanged: (v) =>
-
                       v != null ? onPaymentMethodChanged(v) : null,
 
                   child: Row(
-
                     children: [
-
                       for (final m in PaymentMethod.values)
-
                         Expanded(
-
                           child: RadioListTile<PaymentMethod>(
-
                             dense: true,
 
                             contentPadding: EdgeInsets.zero,
 
                             title: Text(
-
                               _paymentLabel(m),
 
                               style: const TextStyle(fontSize: 12),
-
                             ),
 
                             value: m,
-
                           ),
-
                         ),
-
                     ],
-
                   ),
-
                 ),
 
-              if (canPay &&
-
-                  paymentMethod == PaymentMethod.cash)
-
+              if (canPay && paymentMethod == PaymentMethod.cash)
                 TextField(
-
                   controller: cashController,
 
                   keyboardType: TextInputType.number,
 
                   decoration: const InputDecoration(
-
                     labelText: 'المبلغ المستلم (اتركه فارغًا للمبلغ بالضبط)',
 
                     isDense: true,
-
                   ),
-
                 ),
 
-              if (canPay &&
-
-                  paymentMethod == PaymentMethod.split)
-
+              if (canPay && paymentMethod == PaymentMethod.split)
                 Row(
-
                   children: [
-
                     Expanded(
-
                       child: TextField(
-
                         controller: cashSplitController,
 
                         keyboardType: TextInputType.number,
 
                         decoration: const InputDecoration(labelText: 'نقدي'),
-
                       ),
-
                     ),
 
                     const Gap(8),
 
                     Expanded(
-
                       child: TextField(
-
                         controller: cardSplitController,
 
                         keyboardType: TextInputType.number,
 
                         decoration: const InputDecoration(labelText: 'بطاقة'),
-
                       ),
-
                     ),
-
                   ],
-
                 ),
 
               const Gap(8),
@@ -2228,144 +1788,94 @@ class _OrderPanel extends StatelessWidget {
               ..._buildActionButtons(context),
 
               const Gap(12),
-
             ],
-
           ),
-
         ),
-
       ],
-
     );
-
   }
 
-
-
   List<Widget> _buildActionButtons(BuildContext context) {
-
     switch (mode) {
-
       case PosMode.dineIn:
-
         return [
-
           SizedBox(
-
             width: double.infinity,
 
             child: OutlinedButton.icon(
-
               onPressed: loading ? null : onDineInSendToKitchen,
 
               icon: const Icon(Icons.soup_kitchen_outlined),
 
               label: const Text('إرسال للمطبخ'),
-
             ),
-
           ),
 
           const Gap(8),
 
           if (canPay)
-
             SizedBox(
-
               width: double.infinity,
 
               child: ElevatedButton.icon(
-
                 onPressed: loading ? null : onDineInPay,
 
                 icon: const Icon(Icons.print_outlined),
 
                 label: const Text('دفع وطباعة الفاتورة'),
-
               ),
-
             ),
-
         ];
 
       case PosMode.takeaway:
-
         if (!canPay) return const [];
 
         return [
-
           SizedBox(
-
             width: double.infinity,
 
             child: ElevatedButton.icon(
-
               onPressed: loading ? null : onTakeawayPay,
 
               icon: const Icon(Icons.print_outlined),
 
               label: const Text('دفع وإرسال (Pay & Send)'),
-
             ),
-
           ),
-
         ];
 
       case PosMode.delivery:
-
         if (!canPay) return const [];
 
         return [
-
           SizedBox(
-
             width: double.infinity,
 
             child: ElevatedButton.icon(
-
               onPressed: loading ? null : onDeliveryPay,
 
               icon: const Icon(Icons.delivery_dining_outlined),
 
               label: const Text('دفع وإرسال الدليفري (Pay & Send)'),
-
             ),
-
           ),
-
         ];
-
     }
-
   }
 
-
-
   String _paymentLabel(PaymentMethod m) {
-
     switch (m) {
-
       case PaymentMethod.cash:
-
         return 'نقدي';
 
       case PaymentMethod.card:
-
         return 'بطاقة';
 
       case PaymentMethod.split:
-
         return 'مقسم';
-
     }
-
   }
-
 }
-
-
 
 /// Editable per-order fee (service / delivery) with its unit always visible.
 class _FeeRow extends StatelessWidget {
@@ -2397,12 +1907,18 @@ class _FeeRow extends StatelessWidget {
               onChanged: (_) => onChanged(),
               decoration: const InputDecoration(
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
                 suffixIcon: Padding(
                   padding: EdgeInsetsDirectional.only(end: 8),
                   child: Text('ج.م'),
                 ),
-                suffixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
+                suffixIconConstraints: BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
+                ),
               ),
             ),
           ),
@@ -2421,18 +1937,13 @@ class _FeeRow extends StatelessWidget {
 }
 
 class _TotalsRow extends StatelessWidget {
-
   const _TotalsRow({
-
     required this.label,
 
     required this.value,
 
     this.emphasized = false,
-
   });
-
-
 
   final String label;
 
@@ -2440,54 +1951,34 @@ class _TotalsRow extends StatelessWidget {
 
   final bool emphasized;
 
-
-
   @override
-
   Widget build(BuildContext context) {
-
     final style = emphasized
-
         ? Theme.of(context).textTheme.titleLarge?.copyWith(
-
             color: AppColors.gold,
 
             fontWeight: FontWeight.bold,
-
           )
-
         : Theme.of(context).textTheme.bodyMedium;
 
     return Padding(
-
       padding: const EdgeInsets.symmetric(vertical: 2),
 
       child: Row(
-
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
         children: [
-
           Text(label, style: style),
 
           Text(value, style: style),
-
         ],
-
       ),
-
     );
-
   }
-
 }
 
-
-
 class _CartItemTile extends StatelessWidget {
-
   const _CartItemTile({
-
     required this.item,
 
     required this.modifiers,
@@ -2497,10 +1988,7 @@ class _CartItemTile extends StatelessWidget {
     required this.onDelete,
 
     required this.onEditNotes,
-
   });
-
-
 
   final OrderItem item;
 
@@ -2512,120 +2000,78 @@ class _CartItemTile extends StatelessWidget {
 
   final VoidCallback onEditNotes;
 
-
-
   String _statusLabel(OrderItemStatus s) {
-
     switch (s) {
-
       case OrderItemStatus.pending:
-
         return 'قيد الانتظار';
 
       case OrderItemStatus.inKitchen:
-
         return 'في المطبخ';
 
       case OrderItemStatus.ready:
-
         return 'جاهز';
 
       case OrderItemStatus.served:
-
         return 'تم التقديم';
-
     }
-
   }
 
-
-
   Color _statusColor(OrderItemStatus s) {
-
     switch (s) {
-
       case OrderItemStatus.pending:
-
         return AppColors.warning;
 
       case OrderItemStatus.inKitchen:
-
         return AppColors.info;
 
       case OrderItemStatus.ready:
-
         return AppColors.success;
 
       case OrderItemStatus.served:
-
         return AppColors.gold;
-
     }
-
   }
 
-
-
   @override
-
   Widget build(BuildContext context) {
-
     final extra = modifiers.fold<int>(0, (s, m) => s + m.extraPrice);
 
     final lineTotal = (item.price + extra) * item.quantity;
 
-
-
     return Card(
-
       margin: const EdgeInsets.symmetric(vertical: 4),
 
       child: Padding(
-
         padding: const EdgeInsets.all(10),
 
         child: Column(
-
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-
             Row(
-
               children: [
-
                 Expanded(
-
                   child: Text(
-
                     item.name,
 
                     style: Theme.of(context).textTheme.bodyLarge,
-
                   ),
-
                 ),
 
                 Text(
-
                   formatMoney(lineTotal),
 
                   style: Theme.of(context).textTheme.bodyMedium,
-
                 ),
 
                 IconButton(
-
                   icon: const Icon(Icons.delete_outline, size: 18),
 
                   color: AppColors.danger,
 
                   onPressed: onDelete,
-
                 ),
-
               ],
-
             ),
 
             if (item.sentQuantity > 0)
@@ -2635,122 +2081,86 @@ class _CartItemTile extends StatelessWidget {
                     : 'أُرسل للمطبخ بالكامل (${item.sentQuantity})',
                 style: TextStyle(
                   fontSize: 12,
-                  color: item.quantity > item.sentQuantity ? Colors.orange : Colors.green,
+                  color: item.quantity > item.sentQuantity
+                      ? Colors.orange
+                      : Colors.green,
                 ),
               ),
 
             for (final m in modifiers)
-
               Padding(
-
                 padding: const EdgeInsetsDirectional.only(start: 8),
 
                 child: Text(
-
                   m.extraPrice > 0
-
                       ? '${m.modifierName} (+${formatMoney(m.extraPrice)})'
-
                       : m.modifierName,
 
                   style: Theme.of(context).textTheme.bodySmall,
-
                 ),
-
               ),
 
             if (item.notes.isNotEmpty)
-
               Padding(
-
                 padding: const EdgeInsetsDirectional.only(start: 8),
 
                 child: Text(
-
                   'ملاحظة: ${item.notes}',
 
                   style: Theme.of(
-
                     context,
-
                   ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
-
                 ),
-
               ),
 
             Row(
-
               children: [
-
                 Chip(
-
                   label: Text(
-
                     _statusLabel(item.status),
 
                     style: const TextStyle(fontSize: 12),
-
                   ),
 
                   backgroundColor: _statusColor(
-
                     item.status,
-
                   ).withValues(alpha: 0.18),
 
                   visualDensity: VisualDensity.compact,
-
                 ),
 
                 const Spacer(),
 
                 IconButton(
-
                   icon: const Icon(Icons.note_alt_outlined, size: 18),
 
                   onPressed: onEditNotes,
-
                 ),
 
                 IconButton(
-
                   icon: const Icon(Icons.remove_circle_outline, size: 18),
 
                   onPressed: () => onQuantityChange(-1),
-
                 ),
 
                 Text(
-
                   '${item.quantity}',
 
                   style: Theme.of(context).textTheme.bodyMedium,
-
                 ),
 
                 IconButton(
-
                   icon: const Icon(Icons.add_circle_outline, size: 18),
 
                   onPressed: () => onQuantityChange(1),
-
                 ),
-
               ],
-
             ),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 }
 
 class _CustomerPickerDialog extends StatefulWidget {
@@ -2768,42 +2178,51 @@ class _CustomerPickerDialogState extends State<_CustomerPickerDialog> {
   Widget build(BuildContext context) {
     final digits = normalizePhone(_q);
     final list = widget.customers
-        .where((c) =>
-            _q.isEmpty ||
-            c.customer.name.toLowerCase().contains(_q.toLowerCase()) ||
-            (digits.isNotEmpty && c.phones.any((p) => p.contains(digits))))
+        .where(
+          (c) =>
+              _q.isEmpty ||
+              c.customer.name.toLowerCase().contains(_q.toLowerCase()) ||
+              (digits.isNotEmpty && c.phones.any((p) => p.contains(digits))),
+        )
         .toList();
     return AlertDialog(
       title: const Text('اختيار عميل مسجل'),
       content: SizedBox(
         width: 460,
         height: 420,
-        child: Column(children: [
-          TextField(
-            autofocus: true,
-            decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search), hintText: 'بحث بالاسم أو الرقم'),
-            onChanged: (v) => setState(() => _q = v.trim()),
-          ),
-          const Gap(8),
-          Expanded(
-            child: list.isEmpty
-                ? const Center(child: Text('لا توجد نتائج'))
-                : ListView.builder(
-                    itemCount: list.length,
-                    itemBuilder: (_, i) => ListTile(
-                      leading: const Icon(Icons.person),
-                      title: Text(list[i].customer.name),
-                      subtitle: Text(list[i].phones.join('  •  ')),
-                      trailing: Text('${list[i].ordersCount} طلب'),
-                      onTap: () => Navigator.pop(context, list[i]),
+        child: Column(
+          children: [
+            TextField(
+              autofocus: true,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'بحث بالاسم أو الرقم',
+              ),
+              onChanged: (v) => setState(() => _q = v.trim()),
+            ),
+            const Gap(8),
+            Expanded(
+              child: list.isEmpty
+                  ? const Center(child: Text('لا توجد نتائج'))
+                  : ListView.builder(
+                      itemCount: list.length,
+                      itemBuilder: (_, i) => ListTile(
+                        leading: const Icon(Icons.person),
+                        title: Text(list[i].customer.name),
+                        subtitle: Text(list[i].phones.join('  •  ')),
+                        trailing: Text('${list[i].ordersCount} طلب'),
+                        onTap: () => Navigator.pop(context, list[i]),
+                      ),
                     ),
-                  ),
-          ),
-        ]),
+            ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
       ],
     );
   }
@@ -2819,19 +2238,31 @@ class _NoShiftView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('نقطة البيع')),
       body: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.lock_clock_outlined, size: 64, color: AppColors.gold),
-          const Gap(16),
-          Text('لا توجد وردية مفتوحة', style: Theme.of(context).textTheme.headlineSmall),
-          const Gap(8),
-          const Text('افتح وردية أولاً لتسجيل أي طلب (صالة أو تيك أواي أو دليفري).'),
-          const Gap(20),
-          FilledButton.icon(
-            icon: const Icon(Icons.play_circle_outline),
-            label: const Text('فتح وردية'),
-            onPressed: () => openShiftDialog(context, ref),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_clock_outlined,
+              size: 64,
+              color: AppColors.gold,
+            ),
+            const Gap(16),
+            Text(
+              'لا توجد وردية مفتوحة',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const Gap(8),
+            const Text(
+              'افتح وردية أولاً لتسجيل أي طلب (صالة أو تيك أواي أو دليفري).',
+            ),
+            const Gap(20),
+            FilledButton.icon(
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('فتح وردية'),
+              onPressed: () => openShiftDialog(context, ref),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2847,20 +2278,35 @@ class _ShiftOverView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('نقطة البيع')),
       body: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.alarm_on_outlined, size: 64, color: AppColors.danger),
-          const Gap(16),
-          Text('انتهى وقت الوردية', style: Theme.of(context).textTheme.headlineSmall),
-          const Gap(8),
-          const Text('اعمل جرد الوردية وسلّمها للوردية التالية قبل تسجيل طلبات جديدة.'),
-          const Gap(20),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerFill, foregroundColor: Colors.white),
-            icon: const Icon(Icons.fact_check_outlined),
-            label: const Text('جرد وإنهاء الوردية'),
-            onPressed: () => endShiftDialog(context, ref),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.alarm_on_outlined,
+              size: 64,
+              color: AppColors.danger,
+            ),
+            const Gap(16),
+            Text(
+              'انتهى وقت الوردية',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const Gap(8),
+            const Text(
+              'اعمل جرد الوردية وسلّمها للوردية التالية قبل تسجيل طلبات جديدة.',
+            ),
+            const Gap(20),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.dangerFill,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('جرد وإنهاء الوردية'),
+              onPressed: () => endShiftDialog(context, ref),
+            ),
+          ],
+        ),
       ),
     );
   }

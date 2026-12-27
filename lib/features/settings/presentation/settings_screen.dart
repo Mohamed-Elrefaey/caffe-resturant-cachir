@@ -565,7 +565,7 @@ class _AdminDrawer extends ConsumerWidget {
                           : MainAxisAlignment.spaceBetween,
                       children: [
                         if (!collapsed)
-                          Icon(
+                          const Icon(
                             Icons.admin_panel_settings_outlined,
                             color: AppColors.gold,
                             size: 28,
@@ -616,7 +616,10 @@ class _AdminDrawer extends ConsumerWidget {
                           selectedTileColor: AppColors.charcoalLighter,
                           shape: i == selected
                               ? const BorderDirectional(
-                                  start: BorderSide(color: AppColors.gold, width: 3),
+                                  start: BorderSide(
+                                    color: AppColors.gold,
+                                    width: 3,
+                                  ),
                                 )
                               : null,
                           leading: Icon(

@@ -5,7 +5,12 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 
-const _v4Tables = {'order_batches', 'order_batch_items', 'print_jobs', 'audit_logs'};
+const _v4Tables = {
+  'order_batches',
+  'order_batch_items',
+  'print_jobs',
+  'audit_logs',
+};
 
 /// Removes exactly what schema 8 added (dine-in service charge).
 void _stripV8(sql.Database raw) {
@@ -35,25 +40,34 @@ void _stripV6(sql.Database raw) {
 
 Map<String, List<String>> _columns(sql.Database raw) {
   final tables = raw
-      .select("SELECT name FROM sqlite_master WHERE type='table' "
-          "AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .select(
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
       .map((r) => r['name'] as String);
   return {
     for (final t in tables)
-      t: raw.select('PRAGMA table_info("$t")').map((r) => r['name'] as String).toList(),
+      t: raw
+          .select('PRAGMA table_info("$t")')
+          .map((r) => r['name'] as String)
+          .toList(),
   };
 }
 
 /// Every row of the given tables, restricted to the given (pre-migration)
 /// columns, so columns added by migrations don't count as changes.
-Map<String, List<String>> _dump(sql.Database raw, Map<String, List<String>> cols) => {
-      for (final MapEntry(key: t, value: c) in cols.entries)
-        t: raw
+Map<String, List<String>> _dump(
+  sql.Database raw,
+  Map<String, List<String>> cols,
+) => {
+  for (final MapEntry(key: t, value: c) in cols.entries)
+    t:
+        raw
             .select('SELECT ${c.map((x) => '"$x"').join(', ')} FROM "$t"')
             .map((row) => Map<String, Object?>.from(row).toString())
             .toList()
           ..sort(),
-    };
+};
 
 Future<void> _openWithApp(File f) async {
   final db = AppDatabase.forTesting(NativeDatabase(f));
@@ -67,8 +81,10 @@ Future<File> _makeV3(Directory dir) async {
   final f = File('${dir.path}/v3.sqlite');
   await _openWithApp(f);
   final raw = sql.sqlite3.open(f.path);
-  for (final r in raw.select("SELECT name FROM sqlite_master WHERE type='index' "
-      "AND (name LIKE 'ux_%' OR name LIKE 'ix_%')")) {
+  for (final r in raw.select(
+    "SELECT name FROM sqlite_master WHERE type='index' "
+    "AND (name LIKE 'ux_%' OR name LIKE 'ix_%')",
+  )) {
     raw.execute('DROP INDEX "${r['name']}"');
   }
   for (final t in _v4Tables) {
@@ -144,14 +160,17 @@ Future<void> _verifyMigration(File source, Directory work) async {
   await source.copy(f.path);
 
   var raw = sql.sqlite3.open(f.path);
-  final fromVersion = raw.select('PRAGMA user_version').first.values.first as int;
+  final fromVersion =
+      raw.select('PRAGMA user_version').first.values.first as int;
   expect(fromVersion, lessThan(7), reason: 'fixture must be an old schema');
   final cols = _columns(raw);
   final before = _dump(raw, cols);
   final openOrders = raw
-      .select("SELECT o.id, MIN(i.sent_to_kitchen) AS all_sent FROM orders o "
-          "JOIN order_items i ON i.order_id = o.id "
-          "WHERE o.status NOT IN ('paid','cancelled') GROUP BY o.id")
+      .select(
+        "SELECT o.id, MIN(i.sent_to_kitchen) AS all_sent FROM orders o "
+        "JOIN order_items i ON i.order_id = o.id "
+        "WHERE o.status NOT IN ('paid','cancelled') GROUP BY o.id",
+      )
       .map((r) => (r['id'] as String, r['all_sent'] == 1))
       .toList();
   raw.close();
@@ -160,15 +179,26 @@ Future<void> _verifyMigration(File source, Directory work) async {
 
   raw = sql.sqlite3.open(f.path);
   expect(raw.select('PRAGMA user_version').first.values.first, 9);
-  expect(raw.select('SELECT COUNT(*) AS n FROM shift_schedules').first['n'], 3,
-      reason: 'default shift slots seeded');
+  expect(
+    raw.select('SELECT COUNT(*) AS n FROM shift_schedules').first['n'],
+    3,
+    reason: 'default shift slots seeded',
+  );
   final afterCols = _columns(raw);
   for (final MapEntry(key: t, value: c) in cols.entries) {
-    expect(afterCols[t], containsAll(c), reason: 'no table/column dropped from $t');
+    expect(
+      afterCols[t],
+      containsAll(c),
+      reason: 'no table/column dropped from $t',
+    );
   }
   final after = _dump(raw, cols);
   for (final t in before.keys) {
-    expect(after[t], before[t], reason: 'table $t unchanged (row count ${before[t]!.length})');
+    expect(
+      after[t],
+      before[t],
+      reason: 'table $t unchanged (row count ${before[t]!.length})',
+    );
   }
   final wrongBackfill = raw.select('''
     SELECT COUNT(*) AS n FROM order_items
@@ -176,39 +206,72 @@ Future<void> _verifyMigration(File source, Directory work) async {
        OR (sent_to_kitchen = 0 AND sent_quantity != 0)''').first['n'];
   expect(wrongBackfill, 0);
   for (final t in _v4Tables) {
-    expect(raw.select('SELECT COUNT(*) AS n FROM $t').first['n'], 0, reason: '$t created empty');
+    expect(
+      raw.select('SELECT COUNT(*) AS n FROM $t').first['n'],
+      0,
+      reason: '$t created empty',
+    );
   }
-  expect(raw.select('SELECT COUNT(*) AS n FROM printers WHERE paper_width != 80').first['n'], 0,
-      reason: 'existing printers default to 80mm');
-  expect(raw.select("SELECT COUNT(*) AS n FROM order_item_modifiers WHERE kind != ''").first['n'], 0,
-      reason: 'legacy modifiers keep an empty kind');
+  expect(
+    raw
+        .select('SELECT COUNT(*) AS n FROM printers WHERE paper_width != 80')
+        .first['n'],
+    0,
+    reason: 'existing printers default to 80mm',
+  );
+  expect(
+    raw
+        .select(
+          "SELECT COUNT(*) AS n FROM order_item_modifiers WHERE kind != ''",
+        )
+        .first['n'],
+    0,
+    reason: 'legacy modifiers keep an empty kind',
+  );
   // Every old order that carried a phone is linked to the customer owning it.
-  final unlinked = raw.select('''
+  final unlinked = raw.select(
+    '''
     SELECT COUNT(*) AS n FROM orders o
     WHERE TRIM(o.customer_phone) != '' AND (o.customer_id IS NULL OR NOT EXISTS (
-      SELECT 1 FROM customer_phones p WHERE p.customer_id = o.customer_id))''').first['n'];
+      SELECT 1 FROM customer_phones p WHERE p.customer_id = o.customer_id))''',
+  ).first['n'];
   expect(unlinked, 0, reason: 'orders with a phone are linked to a customer');
-  expect(raw.select('SELECT COUNT(*) AS n FROM orders WHERE delivery_fee != 0').first['n'], 0);
+  expect(
+    raw
+        .select('SELECT COUNT(*) AS n FROM orders WHERE delivery_fee != 0')
+        .first['n'],
+    0,
+  );
   final fkProblems = raw.select('PRAGMA foreign_key_check');
   // ignore: avoid_print
-  print('${source.path}: v$fromVersion → v8, tables=${before.length}, '
-      'rows=${before.values.fold<int>(0, (s, l) => s + l.length)}, '
-      'foreign_key_check violations=${fkProblems.length}');
+  print(
+    '${source.path}: v$fromVersion → v8, tables=${before.length}, '
+    'rows=${before.values.fold<int>(0, (s, l) => s + l.length)}, '
+    'foreign_key_check violations=${fkProblems.length}',
+  );
   raw.close();
 
   // Orders sent before the migration must not be re-sent.
   final db = AppDatabase.forTesting(NativeDatabase(f));
   for (final (orderId, allSent) in openOrders) {
-    final batch = await db.ordersDao.createKitchenBatch(orderId: orderId, employeeId: 'test');
-    expect(batch == null, allSent,
-        reason: 'order $orderId: already-sent items must not be sent again');
+    final batch = await db.ordersDao.createKitchenBatch(
+      orderId: orderId,
+      employeeId: 'test',
+    );
+    expect(
+      batch == null,
+      allSent,
+      reason: 'order $orderId: already-sent items must not be sent again',
+    );
   }
   await db.close();
 }
 
 void main() {
   late Directory work;
-  setUp(() async => work = await Directory.systemTemp.createTemp('pos_migration'));
+  setUp(
+    () async => work = await Directory.systemTemp.createTemp('pos_migration'),
+  );
   tearDown(() async => work.delete(recursive: true));
 
   test('synthetic schema-3 database migrates to 6 without data loss', () async {
@@ -216,31 +279,49 @@ void main() {
     await _verifyMigration(v3, work);
 
     // After the verification step sent every open order once:
-    final db = AppDatabase.forTesting(NativeDatabase(File('${work.path}/migrate-v3.sqlite')));
+    final db = AppDatabase.forTesting(
+      NativeDatabase(File('${work.path}/migrate-v3.sqlite')),
+    );
     addTearDown(db.close);
     final items = {
-      for (final i in await db.select(db.orderItems).get()) i.id: (i.quantity, i.sentQuantity)
+      for (final i in await db.select(db.orderItems).get())
+        i.id: (i.quantity, i.sentQuantity),
     };
-    expect(items['i1'], (2, 2), reason: 'sent before migration → marked fully sent');
+    expect(items['i1'], (
+      2,
+      2,
+    ), reason: 'sent before migration → marked fully sent');
     expect(items['i2'], (3, 3));
-    expect(await db.ordersDao.batchesForOrder('o-sent'), isEmpty,
-        reason: 'fully-sent order is never re-sent');
+    expect(
+      await db.ordersDao.batchesForOrder('o-sent'),
+      isEmpty,
+      reason: 'fully-sent order is never re-sent',
+    );
     final mixed = await db.ordersDao.batchesForOrder('o-mixed');
     expect(mixed.length, 1);
-    final batchItems = await (db.select(db.orderBatchItems)
-          ..where((t) => t.batchId.equals(mixed.single.id)))
-        .get();
-    expect(batchItems.map((b) => (b.orderItemId, b.quantity)), [('i3', 1)],
-        reason: 'only the line that was unsent before migration is sent');
+    final batchItems = await (db.select(
+      db.orderBatchItems,
+    )..where((t) => t.batchId.equals(mixed.single.id))).get();
+    expect(batchItems.map((b) => (b.orderItemId, b.quantity)), [
+      ('i3', 1),
+    ], reason: 'only the line that was unsent before migration is sent');
 
     // Backfill: both orders share one phone → one customer, two addresses.
     final cs = await db.customersDao.watchSummaries().first;
     expect(cs.length, 1);
-    expect(cs.single.customer.name, 'Ali', reason: 'latest order (by time, then insert order) wins');
+    expect(
+      cs.single.customer.name,
+      'Ali',
+      reason: 'latest order (by time, then insert order) wins',
+    );
     expect(cs.single.phones, ['010111222']);
     expect(cs.single.ordersCount, 2);
-    expect((await db.customersDao.addressesFor(cs.single.customer.id)).map((a) => a.address),
-        unorderedEquals(['A1', 'A2']));
+    expect(
+      (await db.customersDao.addressesFor(
+        cs.single.customer.id,
+      )).map((a) => a.address),
+      unorderedEquals(['A1', 'A2']),
+    );
   });
 
   final realDbs = (Platform.environment['MIGRATION_DBS'] ?? '')
@@ -251,59 +332,80 @@ void main() {
     test('real database migrates without data loss: $path', () async {
       await _verifyMigration(File(path), work);
     });
-    test('real data at schema 4 migrates to 6 without data loss: $path', () async {
-      await _verifyMigration(await _asV4(File(path), work), work);
-    });
-    test('real data at schema 5 migrates to 6 without data loss: $path', () async {
-      await _verifyMigration(await _asV5(File(path), work), work);
-    });
-    test('real data at schema 6 migrates to 7 without data loss: $path', () async {
-      await _verifyMigration(await _asV6(File(path), work), work);
-    });
+    test(
+      'real data at schema 4 migrates to 6 without data loss: $path',
+      () async {
+        await _verifyMigration(await _asV4(File(path), work), work);
+      },
+    );
+    test(
+      'real data at schema 5 migrates to 6 without data loss: $path',
+      () async {
+        await _verifyMigration(await _asV5(File(path), work), work);
+      },
+    );
+    test(
+      'real data at schema 6 migrates to 7 without data loss: $path',
+      () async {
+        await _verifyMigration(await _asV6(File(path), work), work);
+      },
+    );
   }
 
-  test('synthetic schema-4 database (with printers + modifiers) migrates to 6', () async {
-    final v3 = await _makeV3(work);
-    final raw = sql.sqlite3.open(v3.path);
-    raw.execute('''
+  test(
+    'synthetic schema-4 database (with printers + modifiers) migrates to 6',
+    () async {
+      final v3 = await _makeV3(work);
+      final raw = sql.sqlite3.open(v3.path);
+      raw.execute(
+        '''
       INSERT INTO order_item_modifiers (id, order_item_id, modifier_name, extra_price)
       VALUES ('m1', 'i1', 'Large', 500);
-      INSERT INTO printers (id, name, type, system_name) VALUES ('p1', 'Kitchen', 'mainKitchen', 'KIT');''');
-    raw.close();
-    await _verifyMigration(await _asV4(v3, work), work);
-  });
+      INSERT INTO printers (id, name, type, system_name) VALUES ('p1', 'Kitchen', 'mainKitchen', 'KIT');''',
+      );
+      raw.close();
+      await _verifyMigration(await _asV4(v3, work), work);
+    },
+  );
   if (realDbs.isEmpty) {
     test('real databases', () {}, skip: 'set MIGRATION_DBS=path1;path2 to run');
   }
 
-  test('schema-7 database gains service_charge (default 0) on upgrade to 8, data intact', () async {
-    final f = File('${work.path}/v7.sqlite');
-    await _openWithApp(f);
-    final raw = sql.sqlite3.open(f.path);
-    _stripV8(raw);
-    raw.execute('PRAGMA user_version = 7');
-    final emp = raw.select('SELECT id FROM employees LIMIT 1').first['id'];
-    raw.execute('''
+  test(
+    'schema-7 database gains service_charge (default 0) on upgrade to 8, data intact',
+    () async {
+      final f = File('${work.path}/v7.sqlite');
+      await _openWithApp(f);
+      final raw = sql.sqlite3.open(f.path);
+      _stripV8(raw);
+      raw.execute('PRAGMA user_version = 7');
+      final emp = raw.select('SELECT id FROM employees LIMIT 1').first['id'];
+      raw.execute('''
       INSERT INTO orders (id, employee_id, type, status, created_at, order_number, total_amount, delivery_fee)
       VALUES ('o7', '$emp', 'delivery', 'paid', 0, 5003, 27500, 2500)''');
-    final before = _dump(raw, _columns(raw));
-    raw.close();
+      final before = _dump(raw, _columns(raw));
+      raw.close();
 
-    await _openWithApp(f);
+      await _openWithApp(f);
 
-    final after = sql.sqlite3.open(f.path);
-    expect(after.select('PRAGMA user_version').first.values.first, 9);
-    expect(_columns(after)['orders'], contains('service_charge'));
-    final row = after.select("SELECT service_charge, total_amount, delivery_fee FROM orders WHERE id = 'o7'").first;
-    expect(row['service_charge'], 0);
-    expect(row['total_amount'], 27500);
-    expect(row['delivery_fee'], 2500);
-    // Every pre-existing row/column is unchanged.
-    final cols = {
-      for (final e in _columns(after).entries)
-        e.key: e.value.where((c) => c != 'service_charge').toList()
-    };
-    expect(_dump(after, cols), before);
-    after.close();
-  });
+      final after = sql.sqlite3.open(f.path);
+      expect(after.select('PRAGMA user_version').first.values.first, 9);
+      expect(_columns(after)['orders'], contains('service_charge'));
+      final row = after
+          .select(
+            "SELECT service_charge, total_amount, delivery_fee FROM orders WHERE id = 'o7'",
+          )
+          .first;
+      expect(row['service_charge'], 0);
+      expect(row['total_amount'], 27500);
+      expect(row['delivery_fee'], 2500);
+      // Every pre-existing row/column is unchanged.
+      final cols = {
+        for (final e in _columns(after).entries)
+          e.key: e.value.where((c) => c != 'service_charge').toList(),
+      };
+      expect(_dump(after, cols), before);
+      after.close();
+    },
+  );
 }

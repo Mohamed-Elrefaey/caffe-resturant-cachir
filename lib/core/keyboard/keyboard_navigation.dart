@@ -15,7 +15,11 @@ abstract final class InnerNavigator {
 }
 
 class KeyboardNavigation extends StatefulWidget {
-  const KeyboardNavigation({super.key, required this.navigator, required this.child});
+  const KeyboardNavigation({
+    super.key,
+    required this.navigator,
+    required this.child,
+  });
 
   final NavigatorState? Function() navigator;
   final Widget child;
@@ -41,10 +45,14 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
     if (event is! KeyDownEvent) return false;
     final key = event.logicalKey;
     final isBack = key == LogicalKeyboardKey.backspace;
-    final isEnter = key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
+    final isEnter =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter;
     if (!isBack && !isEnter) return false;
     final kb = HardwareKeyboard.instance;
-    if (kb.isShiftPressed || kb.isControlPressed || kb.isAltPressed) return false;
+    if (kb.isShiftPressed || kb.isControlPressed || kb.isAltPressed) {
+      return false;
+    }
 
     final focusContext = FocusManager.instance.primaryFocus?.context;
     final editable = focusContext == null ? null : _editableOf(focusContext);
@@ -53,7 +61,8 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
       if (editable != null) return false; // deleting text
       // Prefer the innermost navigator (e.g. a section inside the service
       // workspace) so Backspace goes back one step there first.
-      final inner = (focusContext == null ? null : Navigator.maybeOf(focusContext)) ??
+      final inner =
+          (focusContext == null ? null : Navigator.maybeOf(focusContext)) ??
           InnerNavigator.current?.call();
       if (inner != null && inner.canPop()) {
         inner.maybePop();
@@ -66,7 +75,9 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
     }
 
     // Enter
-    if (editable == null || focusContext == null) return false; // buttons handle Enter
+    if (editable == null || focusContext == null) {
+      return false; // buttons handle Enter
+    }
     if (editable.maxLines != 1) return false; // new line in multi-line fields
     if (editable.onSubmitted != null) return false; // field has its own action
     final action = confirmActionFor(focusContext);
@@ -75,7 +86,8 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
     return true;
   }
 
-  EditableText? _editableOf(BuildContext context) => context.widget is EditableText
+  EditableText? _editableOf(BuildContext context) =>
+      context.widget is EditableText
       ? context.widget as EditableText
       : context.findAncestorWidgetOfExactType<EditableText>();
 
@@ -83,7 +95,15 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
   Widget build(BuildContext context) => widget.child;
 }
 
-const _pageConfirmWords = ['حفظ', 'إضافة', 'اضافة', 'دخول', 'تأكيد', 'Save', 'Add'];
+const _pageConfirmWords = [
+  'حفظ',
+  'إضافة',
+  'اضافة',
+  'دخول',
+  'تأكيد',
+  'Save',
+  'Add',
+];
 
 /// The button Enter should press for a field at [context]:
 /// the last enabled filled button of the enclosing dialog, or on a page an
@@ -107,7 +127,8 @@ VoidCallback? confirmActionFor(BuildContext context) {
   final buttons = <Element>[];
   void collect(Element e) {
     final w = e.widget;
-    if ((w is ElevatedButton || w is FilledButton) && (w as ButtonStyleButton).onPressed != null) {
+    if ((w is ElevatedButton || w is FilledButton) &&
+        (w as ButtonStyleButton).onPressed != null) {
       buttons.add(e);
     }
     e.visitChildElements(collect);

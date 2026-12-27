@@ -34,7 +34,9 @@ class SectionsTab extends ConsumerWidget {
     return Scaffold(
       body: sectionsAsync.when(
         data: (sections) {
-          if (sections.isEmpty) return const Center(child: Text('لا توجد أقسام'));
+          if (sections.isEmpty) {
+            return const Center(child: Text('لا توجد أقسام'));
+          }
           return ListView.builder(
             padding: const EdgeInsets.all(12),
             itemCount: sections.length,
@@ -53,7 +55,10 @@ class SectionsTab extends ConsumerWidget {
                         onPressed: () => _editDialog(context, ref, section: s),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: AppColors.danger,
+                        ),
                         onPressed: () => _confirmDelete(context, ref, s.id),
                       ),
                     ],
@@ -74,7 +79,11 @@ class SectionsTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref, {Section? section}) async {
+  Future<void> _editDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Section? section,
+  }) async {
     final nameController = TextEditingController(text: section?.name ?? '');
     SectionType type = section?.type ?? SectionType.indoor;
 
@@ -88,18 +97,34 @@ class SectionsTab extends ConsumerWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: nameController, decoration: const InputDecoration(labelText: 'اسم القسم'), autofocus: true),
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: 'اسم القسم'),
+                    autofocus: true,
+                  ),
                   DropdownButtonFormField<SectionType>(
                     initialValue: type,
                     decoration: const InputDecoration(labelText: 'النوع'),
-                    items: [for (final t in SectionType.values) DropdownMenuItem(value: t, child: Text(_sectionTypeLabel(t)))],
+                    items: [
+                      for (final t in SectionType.values)
+                        DropdownMenuItem(
+                          value: t,
+                          child: Text(_sectionTypeLabel(t)),
+                        ),
+                    ],
                     onChanged: (v) => setState(() => type = v ?? type),
                   ),
                 ],
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-                ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('حفظ')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('حفظ'),
+                ),
               ],
             );
           },
@@ -110,28 +135,39 @@ class SectionsTab extends ConsumerWidget {
     if (confirmed != true || nameController.text.trim().isEmpty) return;
     final dao = ref.read(sectionsTablesDaoProvider);
     if (section == null) {
-      await dao.insertSection(SectionsCompanion.insert(
-        id: _uuid.v4(),
-        name: nameController.text.trim(),
-        type: Value(type),
-      ));
+      await dao.insertSection(
+        SectionsCompanion.insert(
+          id: _uuid.v4(),
+          name: nameController.text.trim(),
+          type: Value(type),
+        ),
+      );
     } else {
-      await dao.updateSection(SectionsCompanion(
-        id: Value(section.id),
-        name: Value(nameController.text.trim()),
-        type: Value(type),
-      ));
+      await dao.updateSection(
+        SectionsCompanion(
+          id: Value(section.id),
+          name: Value(nameController.text.trim()),
+          type: Value(type),
+        ),
+      );
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, String id) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('حذف القسم؟'),
         content: const Text('لن يمكن التراجع عن هذا الإجراء.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(context).pop(true),

@@ -29,7 +29,8 @@ ShiftSchedule? currentSchedule(List<ShiftSchedule> all, DateTime now) {
 ShiftSchedule? nextSchedule(List<ShiftSchedule> all, ShiftSchedule current) {
   final others = all.where((s) => s.id != current.id).toList();
   if (others.isEmpty) return all.isEmpty ? null : current;
-  int wait(ShiftSchedule s) => (s.startMinute - current.endMinute + 1440) % 1440;
+  int wait(ShiftSchedule s) =>
+      (s.startMinute - current.endMinute + 1440) % 1440;
   return (others..sort((a, b) => wait(a).compareTo(wait(b)))).first;
 }
 
@@ -38,7 +39,13 @@ ShiftSchedule? nextSchedule(List<ShiftSchedule> all, ShiftSchedule current) {
 /// a midnight-crossing shift ends the next morning).
 DateTime plannedEndFor(ShiftSchedule s, DateTime openedAt) {
   final local = openedAt.toLocal();
-  var end = DateTime(local.year, local.month, local.day, s.endMinute ~/ 60, s.endMinute % 60);
+  var end = DateTime(
+    local.year,
+    local.month,
+    local.day,
+    s.endMinute ~/ 60,
+    s.endMinute % 60,
+  );
   if (!end.isAfter(local)) end = end.add(const Duration(days: 1));
   return end;
 }

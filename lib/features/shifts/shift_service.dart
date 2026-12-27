@@ -44,7 +44,9 @@ class ShiftReportData {
 Future<String> _label(AppDatabase db, Order o) async {
   switch (o.type) {
     case OrderType.dineIn:
-      final t = o.tableId == null ? null : await db.sectionsTablesDao.getTable(o.tableId!);
+      final t = o.tableId == null
+          ? null
+          : await db.sectionsTablesDao.getTable(o.tableId!);
       return t?.name ?? 'صالة';
     case OrderType.takeaway:
       return 'تيك أواي';
@@ -54,38 +56,52 @@ Future<String> _label(AppDatabase db, Order o) async {
 }
 
 /// Builds the detailed count for [shift] up to [until].
-Future<ShiftReportData> buildShiftReport(AppDatabase db, Shift shift, DateTime until) async {
+Future<ShiftReportData> buildShiftReport(
+  AppDatabase db,
+  Shift shift,
+  DateTime until,
+) async {
   final totals = await db.employeesDao.shiftReport(shift, until);
   final employee = await db.employeesDao.getById(shift.employeeId);
 
-  final paidOrders = await (db.select(db.orders)
-        ..where((t) =>
-            t.status.equalsValue(OrderStatus.paid) &
-            t.paidAt.isBiggerOrEqualValue(shift.startedAt) &
-            t.paidAt.isSmallerOrEqualValue(until))
-        ..orderBy([(t) => OrderingTerm.asc(t.paidAt)]))
-      .get();
-  final openOrders = await (db.select(db.orders)
-        ..where((t) =>
-            t.status.equalsValue(OrderStatus.paid).not() &
-            t.status.equalsValue(OrderStatus.cancelled).not())
-        ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-      .get();
-  final cancelledOrders = await (db.select(db.orders)
-        ..where((t) =>
-            t.status.equalsValue(OrderStatus.cancelled) &
-            t.createdAt.isBiggerOrEqualValue(shift.startedAt) &
-            t.createdAt.isSmallerOrEqualValue(until)))
-      .get();
+  final paidOrders =
+      await (db.select(db.orders)
+            ..where(
+              (t) =>
+                  t.status.equalsValue(OrderStatus.paid) &
+                  t.paidAt.isBiggerOrEqualValue(shift.startedAt) &
+                  t.paidAt.isSmallerOrEqualValue(until),
+            )
+            ..orderBy([(t) => OrderingTerm.asc(t.paidAt)]))
+          .get();
+  final openOrders =
+      await (db.select(db.orders)
+            ..where(
+              (t) =>
+                  t.status.equalsValue(OrderStatus.paid).not() &
+                  t.status.equalsValue(OrderStatus.cancelled).not(),
+            )
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          .get();
+  final cancelledOrders =
+      await (db.select(db.orders)..where(
+            (t) =>
+                t.status.equalsValue(OrderStatus.cancelled) &
+                t.createdAt.isBiggerOrEqualValue(shift.startedAt) &
+                t.createdAt.isSmallerOrEqualValue(until),
+          ))
+          .get();
 
   Future<int> openValue(Order o) async {
     final full = await db.ordersDao.getFullOrder(o.id);
     return full.items.fold<int>(
-        0,
-        (s, i) =>
-            s +
-            (i.item.price + i.modifiers.fold<int>(0, (m, x) => m + x.extraPrice)) *
-                i.item.quantity);
+      0,
+      (s, i) =>
+          s +
+          (i.item.price +
+                  i.modifiers.fold<int>(0, (m, x) => m + x.extraPrice)) *
+              i.item.quantity,
+    );
   }
 
   final itemsSold = <String, int>{};
@@ -102,17 +118,33 @@ Future<ShiftReportData> buildShiftReport(AppDatabase db, Shift shift, DateTime u
     totals: totals,
     paid: [
       for (final o in paidOrders)
-        ShiftOrderLine(o.orderNumber, await _label(db, o), o.paymentMethod, o.totalAmount),
+        ShiftOrderLine(
+          o.orderNumber,
+          await _label(db, o),
+          o.paymentMethod,
+          o.totalAmount,
+        ),
     ],
     carriedOver: [
       for (final o in openOrders)
-        ShiftOrderLine(o.orderNumber, await _label(db, o), null, await openValue(o)),
+        ShiftOrderLine(
+          o.orderNumber,
+          await _label(db, o),
+          null,
+          await openValue(o),
+        ),
     ],
     cancelled: [
       for (final o in cancelledOrders)
-        ShiftOrderLine(o.orderNumber, await _label(db, o), null, await openValue(o)),
+        ShiftOrderLine(
+          o.orderNumber,
+          await _label(db, o),
+          null,
+          await openValue(o),
+        ),
     ],
     itemsSold: Map.fromEntries(
-        itemsSold.entries.toList()..sort((a, b) => b.value.compareTo(a.value))),
+      itemsSold.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
+    ),
   );
 }

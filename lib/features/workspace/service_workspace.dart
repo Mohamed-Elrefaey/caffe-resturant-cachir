@@ -46,10 +46,10 @@ class _ServiceWorkspaceState extends State<ServiceWorkspace> {
   ];
 
   Widget _root(int i) => switch (i) {
-        0 => const FloorPlanScreen(),
-        1 => const PosScreen(mode: PosMode.takeaway),
-        _ => const PosScreen(mode: PosMode.delivery),
-      };
+    0 => const FloorPlanScreen(),
+    1 => const PosScreen(mode: PosMode.takeaway),
+    _ => const PosScreen(mode: PosMode.delivery),
+  };
 
   void _select(int i) {
     if (i == _index) {
@@ -78,7 +78,10 @@ class _ServiceWorkspaceState extends State<ServiceWorkspace> {
               borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: AppColors.gold),
             ),
-            selectedIconTheme: const IconThemeData(color: AppColors.gold, size: 28),
+            selectedIconTheme: const IconThemeData(
+              color: AppColors.gold,
+              size: 28,
+            ),
             unselectedIconTheme: const IconThemeData(size: 26),
             leading: Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 16),

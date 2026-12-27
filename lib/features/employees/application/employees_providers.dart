@@ -7,6 +7,9 @@ final allEmployeesProvider = StreamProvider<List<Employee>>((ref) {
   return ref.watch(employeesDaoProvider).watchAll();
 });
 
-final shiftsForEmployeeProvider = StreamProvider.family<List<Shift>, String>((ref, employeeId) {
+final shiftsForEmployeeProvider = StreamProvider.family<List<Shift>, String>((
+  ref,
+  employeeId,
+) {
   return ref.watch(employeesDaoProvider).watchShiftsForEmployee(employeeId);
 });

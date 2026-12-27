@@ -51,7 +51,11 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(_calendarView ? Icons.view_list_outlined : Icons.calendar_month_outlined),
+            icon: Icon(
+              _calendarView
+                  ? Icons.view_list_outlined
+                  : Icons.calendar_month_outlined,
+            ),
             tooltip: _calendarView ? 'عرض القائمة' : 'عرض التقويم',
             onPressed: () => setState(() => _calendarView = !_calendarView),
           ),
@@ -69,12 +73,17 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
 
           List<Reservation> visible;
           if (_calendarView && _selectedDay != null) {
-            final day = DateTime(_selectedDay!.year, _selectedDay!.month, _selectedDay!.day);
+            final day = DateTime(
+              _selectedDay!.year,
+              _selectedDay!.month,
+              _selectedDay!.day,
+            );
             visible = byDay[day] ?? [];
           } else {
             visible = reservations;
           }
-          visible = [...visible]..sort((a, b) => a.reservedAt.compareTo(b.reservedAt));
+          visible = [...visible]
+            ..sort((a, b) => a.reservedAt.compareTo(b.reservedAt));
 
           return Column(
             children: [
@@ -96,9 +105,18 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                     });
                   },
                   calendarStyle: const CalendarStyle(
-                    markerDecoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
-                    selectedDecoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
-                    todayDecoration: BoxDecoration(color: AppColors.info, shape: BoxShape.circle),
+                    markerDecoration: BoxDecoration(
+                      color: AppColors.gold,
+                      shape: BoxShape.circle,
+                    ),
+                    selectedDecoration: BoxDecoration(
+                      color: AppColors.gold,
+                      shape: BoxShape.circle,
+                    ),
+                    todayDecoration: BoxDecoration(
+                      color: AppColors.info,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
               const Divider(height: 1),
@@ -108,7 +126,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
                         itemCount: visible.length,
-                        itemBuilder: (context, i) => _ReservationCard(reservation: visible[i]),
+                        itemBuilder: (context, i) =>
+                            _ReservationCard(reservation: visible[i]),
                       ),
               ),
             ],
@@ -125,7 +144,10 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     );
   }
 
-  Future<void> _addReservationDialog(BuildContext context, WidgetRef ref) async {
+  Future<void> _addReservationDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final tables = await ref.read(sectionsTablesDaoProvider).allTables();
     if (!context.mounted) return;
     if (tables.isEmpty) return;
@@ -151,11 +173,24 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(controller: nameController, decoration: const InputDecoration(labelText: 'اسم العميل'), autofocus: true),
-                      TextField(controller: phoneController, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+                      TextField(
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'اسم العميل',
+                        ),
+                        autofocus: true,
+                      ),
+                      TextField(
+                        controller: phoneController,
+                        decoration: const InputDecoration(
+                          labelText: 'رقم الهاتف',
+                        ),
+                      ),
                       TextField(
                         controller: partySizeController,
-                        decoration: const InputDecoration(labelText: 'عدد الأفراد'),
+                        decoration: const InputDecoration(
+                          labelText: 'عدد الأفراد',
+                        ),
                         keyboardType: TextInputType.number,
                       ),
                       const Gap(8),
@@ -163,7 +198,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                         initialValue: selectedTable,
                         decoration: const InputDecoration(labelText: 'الطاولة'),
                         items: [
-                          for (final t in tables) DropdownMenuItem(value: t, child: Text(t.name)),
+                          for (final t in tables)
+                            DropdownMenuItem(value: t, child: Text(t.name)),
                         ],
                         onChanged: (v) => setState(() => selectedTable = v),
                       ),
@@ -171,14 +207,20 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('التاريخ والوقت'),
-                        subtitle: Text('${dateTime.year}/${dateTime.month}/${dateTime.day} - ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}'),
+                        subtitle: Text(
+                          '${dateTime.year}/${dateTime.month}/${dateTime.day} - ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}',
+                        ),
                         trailing: const Icon(Icons.edit_calendar_outlined),
                         onTap: () async {
                           final date = await showDatePicker(
                             context: context,
                             initialDate: dateTime,
-                            firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
+                            firstDate: DateTime.now().subtract(
+                              const Duration(days: 1),
+                            ),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
                           );
                           if (date == null || !context.mounted) return;
                           final time = await showTimePicker(
@@ -187,7 +229,13 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                           );
                           if (time == null) return;
                           setState(() {
-                            dateTime = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                            dateTime = DateTime(
+                              date.year,
+                              date.month,
+                              date.day,
+                              time.hour,
+                              time.minute,
+                            );
                           });
                         },
                       ),
@@ -201,8 +249,14 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                 ),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-                ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('تأكيد الحجز')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('تأكيد الحجز'),
+                ),
               ],
             );
           },
@@ -211,15 +265,23 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     );
 
     if (confirmed != true || selectedTable == null) return;
-    await ref.read(reservationsDaoProvider).insertReservation(ReservationsCompanion.insert(
-          id: _uuid.v4(),
-          tableId: selectedTable!.id,
-          customerName: nameController.text.trim().isEmpty ? 'عميل' : nameController.text.trim(),
-          customerPhone: Value(phoneController.text.trim()),
-          partySize: Value(int.tryParse(partySizeController.text.trim()) ?? 2),
-          reservedAt: dateTime.toUtc(),
-          notes: Value(notesController.text.trim()),
-        ));
+    await ref
+        .read(reservationsDaoProvider)
+        .insertReservation(
+          ReservationsCompanion.insert(
+            id: _uuid.v4(),
+            tableId: selectedTable!.id,
+            customerName: nameController.text.trim().isEmpty
+                ? 'عميل'
+                : nameController.text.trim(),
+            customerPhone: Value(phoneController.text.trim()),
+            partySize: Value(
+              int.tryParse(partySizeController.text.trim()) ?? 2,
+            ),
+            reservedAt: dateTime.toUtc(),
+            notes: Value(notesController.text.trim()),
+          ),
+        );
   }
 }
 
@@ -244,10 +306,17 @@ class _ReservationCard extends ConsumerWidget {
           backgroundColor: AppColors.gold.withValues(alpha: 0.2),
           child: Text('${reservation.partySize}'),
         ),
-        title: Text('${reservation.customerName} · ${tableAsync.value ?? '...'}'),
-        subtitle: Text('$dateStr${reservation.customerPhone.isNotEmpty ? ' · ${reservation.customerPhone}' : ''}'),
+        title: Text(
+          '${reservation.customerName} · ${tableAsync.value ?? '...'}',
+        ),
+        subtitle: Text(
+          '$dateStr${reservation.customerPhone.isNotEmpty ? ' · ${reservation.customerPhone}' : ''}',
+        ),
         trailing: Chip(
-          label: Text(_reservationStatusLabel(reservation.status), style: const TextStyle(fontSize: 12)),
+          label: Text(
+            _reservationStatusLabel(reservation.status),
+            style: const TextStyle(fontSize: 12),
+          ),
           visualDensity: VisualDensity.compact,
         ),
         onTap: isUpcoming ? () => _showActions(context, ref) : null,
@@ -268,7 +337,9 @@ class _ReservationCard extends ConsumerWidget {
                 title: const Text('إجلاس العميل'),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(reservationsDaoProvider).updateReservation(
+                  await ref
+                      .read(reservationsDaoProvider)
+                      .updateReservation(
                         ReservationsCompanion(
                           id: Value(reservation.id),
                           status: const Value(ReservationStatus.seated),
@@ -276,17 +347,24 @@ class _ReservationCard extends ConsumerWidget {
                       );
                   if (context.mounted) {
                     Navigator.of(context).push(
-  MaterialPageRoute(builder: (_) => PosScreen(tableId: reservation.tableId)),
-);
+                      MaterialPageRoute(
+                        builder: (_) => PosScreen(tableId: reservation.tableId),
+                      ),
+                    );
                   }
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.cancel_outlined, color: AppColors.danger),
+                leading: const Icon(
+                  Icons.cancel_outlined,
+                  color: AppColors.danger,
+                ),
                 title: const Text('إلغاء الحجز'),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(reservationsDaoProvider).updateReservation(
+                  await ref
+                      .read(reservationsDaoProvider)
+                      .updateReservation(
                         ReservationsCompanion(
                           id: Value(reservation.id),
                           status: const Value(ReservationStatus.cancelled),
@@ -301,4 +379,3 @@ class _ReservationCard extends ConsumerWidget {
     );
   }
 }
-

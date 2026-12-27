@@ -41,7 +41,10 @@ class PrintModifier {
   Map<String, dynamic> toJson() => {'name': name, 'kind': kind};
 
   static PrintModifier fromJson(Object? j) => j is Map
-      ? PrintModifier(j['name'] as String? ?? '', kind: j['kind'] as String? ?? '')
+      ? PrintModifier(
+          j['name'] as String? ?? '',
+          kind: j['kind'] as String? ?? '',
+        )
       : PrintModifier('$j');
 }
 
@@ -50,7 +53,12 @@ class TicketLine {
   final int quantity;
   final List<PrintModifier> modifiers;
   final String notes;
-  const TicketLine(this.name, this.quantity, {this.modifiers = const [], this.notes = ''});
+  const TicketLine(
+    this.name,
+    this.quantity, {
+    this.modifiers = const [],
+    this.notes = '',
+  });
 }
 
 enum TicketKind { kitchen, bar, category }
@@ -93,23 +101,31 @@ class TicketData {
       'category' => TicketKind.category,
       _ => TicketKind.kitchen,
     };
-    final type = OrderType.values.where((t) => t.name == p['orderType']).firstOrNull;
+    final type = OrderType.values
+        .where((t) => t.name == p['orderType'])
+        .firstOrNull;
     return TicketData(
       kind: kind,
       stationName: p['label'] as String? ?? '',
       orderNumber: p['orderNumber'] as int? ?? 0,
       orderType: type,
       tableName: p['tableName'] as String? ?? '',
-      dateTime: DateTime.tryParse(p['sentAt'] as String? ?? '') ?? DateTime.now().toUtc(),
+      dateTime:
+          DateTime.tryParse(p['sentAt'] as String? ?? '') ??
+          DateTime.now().toUtc(),
       cashier: p['waiter'] as String? ?? '',
       batchNumber: p['batchNumber'] as int? ?? 1,
       isReprint: p.containsKey('reprintOf'),
       lines: [
-        for (final i in (p['items'] as List? ?? const []).cast<Map<String, dynamic>>())
+        for (final i
+            in (p['items'] as List? ?? const []).cast<Map<String, dynamic>>())
           TicketLine(
             i['name'] as String? ?? '',
             i['qty'] as int? ?? 0,
-            modifiers: [for (final m in (i['mods'] as List? ?? const [])) PrintModifier.fromJson(m)],
+            modifiers: [
+              for (final m in (i['mods'] as List? ?? const []))
+                PrintModifier.fromJson(m),
+            ],
             notes: i['notes'] as String? ?? '',
           ),
       ],
@@ -184,7 +200,8 @@ class PrinterProfile {
   const PrinterProfile(this.paper);
   final PaperWidth paper;
 
-  factory PrinterProfile.forWidthMm(int? mm) => PrinterProfile(PaperWidth.fromMm(mm));
+  factory PrinterProfile.forWidthMm(int? mm) =>
+      PrinterProfile(PaperWidth.fromMm(mm));
 
   int get paperWidthMm => paper.mm;
   double get printableWidthMm => paper.mm - 2 * paper.marginMm;
@@ -257,6 +274,6 @@ class ReceiptData {
 
   int? get change =>
       cashReceived != null && cashReceived! + (cardReceived ?? 0) > total
-          ? cashReceived! + (cardReceived ?? 0) - total
-          : null;
+      ? cashReceived! + (cardReceived ?? 0) - total
+      : null;
 }

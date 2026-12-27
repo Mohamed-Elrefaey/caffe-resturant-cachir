@@ -26,7 +26,10 @@ Future<BackupResult> backupDatabaseToFile() async {
 
   if (saveUri == null) return const BackupResult(false, 'تم إلغاء العملية');
 
-  return BackupResult(true, 'تم حفظ النسخة الاحتياطية في: ${saveUri.toFilePath()}');
+  return BackupResult(
+    true,
+    'تم حفظ النسخة الاحتياطية في: ${saveUri.toFilePath()}',
+  );
 }
 
 /// Restores the database from a user-picked backup file. Closes [db] first
@@ -49,5 +52,8 @@ Future<BackupResult> restoreDatabaseFromFile(AppDatabase db) async {
   await db.close();
   await File(sourcePath).copy(dbFile.path);
 
-  return const BackupResult(true, 'تم استعادة النسخة الاحتياطية. أعد تشغيل التطبيق لتفعيلها.');
+  return const BackupResult(
+    true,
+    'تم استعادة النسخة الاحتياطية. أعد تشغيل التطبيق لتفعيلها.',
+  );
 }

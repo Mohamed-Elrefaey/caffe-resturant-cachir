@@ -67,7 +67,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.storefront_rounded, size: 56, color: AppColors.gold),
+                const Icon(
+                  Icons.storefront_rounded,
+                  size: 56,
+                  color: AppColors.gold,
+                ),
                 const Gap(12),
                 Text(
                   'تسجيل الدخول',
@@ -125,7 +129,11 @@ class _EmployeeBadge extends StatelessWidget {
           backgroundColor: AppColors.gold.withValues(alpha: 0.2),
           child: Text(
             employee.name.characters.first,
-            style: const TextStyle(fontSize: 24, color: AppColors.gold, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 24,
+              color: AppColors.gold,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         const Gap(8),
@@ -200,7 +208,13 @@ class _Numpad extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [for (final d in row) _NumKey(label: d, onTap: enabled ? () => onDigit(d) : null)],
+                  children: [
+                    for (final d in row)
+                      _NumKey(
+                        label: d,
+                        onTap: enabled ? () => onDigit(d) : null,
+                      ),
+                  ],
                 ),
               ),
             Padding(
@@ -208,9 +222,18 @@ class _Numpad extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _NumKey(icon: Icons.clear_rounded, onTap: enabled ? onClear : null),
-                  _NumKey(label: '0', onTap: enabled ? () => onDigit('0') : null),
-                  _NumKey(icon: Icons.backspace_outlined, onTap: enabled ? onBackspace : null),
+                  _NumKey(
+                    icon: Icons.clear_rounded,
+                    onTap: enabled ? onClear : null,
+                  ),
+                  _NumKey(
+                    label: '0',
+                    onTap: enabled ? () => onDigit('0') : null,
+                  ),
+                  _NumKey(
+                    icon: Icons.backspace_outlined,
+                    onTap: enabled ? onBackspace : null,
+                  ),
                 ],
               ),
             ),
@@ -241,7 +264,13 @@ class _NumKey extends StatelessWidget {
           height: 76,
           child: Center(
             child: label != null
-                ? Text(label!, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600))
+                ? Text(
+                    label!,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
                 : Icon(icon, size: 22),
           ),
         ),

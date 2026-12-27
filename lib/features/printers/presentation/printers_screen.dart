@@ -45,17 +45,16 @@ class PrintersScreen extends ConsumerWidget {
             child: printersAsync.when(
               data: (printers) => printers.isEmpty
                   ? _EmptyPrinters(
-                      onAdd: () => _showPrinterForm(context, ref, null))
+                      onAdd: () => _showPrinterForm(context, ref, null),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: printers.length,
                       separatorBuilder: (_, _) => const Gap(8),
                       itemBuilder: (ctx, i) => _PrinterCard(
                         printer: printers[i],
-                        onEdit: () =>
-                            _showPrinterForm(ctx, ref, printers[i]),
-                        onDelete: () =>
-                            _confirmDelete(ctx, ref, printers[i]),
+                        onEdit: () => _showPrinterForm(ctx, ref, printers[i]),
+                        onDelete: () => _confirmDelete(ctx, ref, printers[i]),
                       ),
                     ),
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -73,7 +72,10 @@ class PrintersScreen extends ConsumerWidget {
   }
 
   Future<void> _showPrinterForm(
-      BuildContext context, WidgetRef ref, Printer? existing) async {
+    BuildContext context,
+    WidgetRef ref,
+    Printer? existing,
+  ) async {
     await showDialog(
       context: context,
       barrierDismissible: false,
@@ -82,7 +84,10 @@ class PrintersScreen extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, WidgetRef ref, Printer printer) async {
+    BuildContext context,
+    WidgetRef ref,
+    Printer printer,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -141,10 +146,14 @@ class _PrintModeHeader extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(labels[mode] ?? '',
-                    style: Theme.of(context).textTheme.titleSmall),
-                Text(descriptions[mode] ?? '',
-                    style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  labels[mode] ?? '',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  descriptions[mode] ?? '',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -158,7 +167,10 @@ class _PrintModeHeader extends ConsumerWidget {
   }
 
   Future<void> _showModeSelector(
-      BuildContext context, WidgetRef ref, PrintMode current) async {
+    BuildContext context,
+    WidgetRef ref,
+    PrintMode current,
+  ) async {
     final selected = await showDialog<PrintMode>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -225,10 +237,8 @@ class _ModeOption extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: Theme.of(context).textTheme.bodyMedium),
-                Text(subtitle,
-                    style: Theme.of(context).textTheme.bodySmall),
+                Text(title, style: Theme.of(context).textTheme.bodyMedium),
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
@@ -262,8 +272,7 @@ class _PrinterCard extends ConsumerWidget {
         child: Row(
           children: [
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: typeColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
@@ -271,9 +280,10 @@ class _PrinterCard extends ConsumerWidget {
               child: Text(
                 typeLabel,
                 style: TextStyle(
-                    color: typeColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12),
+                  color: typeColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
             ),
             const Gap(12),
@@ -281,20 +291,22 @@ class _PrinterCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(printer.name,
-                      style: Theme.of(context).textTheme.titleSmall),
+                  Text(
+                    printer.name,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                   if (printer.systemName.isNotEmpty)
-                    Text(printer.systemName,
-                        style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      printer.systemName,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   if (printer.type == PrinterType.category)
                     _CategoryChips(printerId: printer.id),
                 ],
               ),
             ),
             if (!printer.isActive)
-              const Chip(
-                  label: Text('غير نشطة'),
-                  backgroundColor: Colors.grey),
+              const Chip(label: Text('غير نشطة'), backgroundColor: Colors.grey),
             IconButton(
               icon: const Icon(Icons.edit_outlined),
               onPressed: onEdit,
@@ -311,18 +323,18 @@ class _PrinterCard extends ConsumerWidget {
   }
 
   String _typeLabel(PrinterType t) => switch (t) {
-        PrinterType.customer => 'عميل',
-        PrinterType.mainKitchen => 'مطبخ رئيسي',
-        PrinterType.mainBar => 'بار رئيسي',
-        PrinterType.category => 'كاتيجوري',
-      };
+    PrinterType.customer => 'عميل',
+    PrinterType.mainKitchen => 'مطبخ رئيسي',
+    PrinterType.mainBar => 'بار رئيسي',
+    PrinterType.category => 'كاتيجوري',
+  };
 
   Color _typeColor(PrinterType t) => switch (t) {
-        PrinterType.customer => Colors.blue.shade300,
-        PrinterType.mainKitchen => Colors.orange.shade300,
-        PrinterType.mainBar => Colors.purple.shade200,
-        PrinterType.category => Colors.green.shade300,
-      };
+    PrinterType.customer => Colors.blue.shade300,
+    PrinterType.mainKitchen => Colors.orange.shade300,
+    PrinterType.mainBar => Colors.purple.shade200,
+    PrinterType.category => Colors.green.shade300,
+  };
 }
 
 // ── Category Chips (for category-type printers) ───────────────────────────────
@@ -339,14 +351,14 @@ class _CategoryChips extends ConsumerWidget {
     return idsAsync.when(
       data: (ids) => catsAsync.when(
         data: (cats) {
-          final matched =
-              cats.where((c) => ids.contains(c.id)).toList();
+          final matched = cats.where((c) => ids.contains(c.id)).toList();
           if (matched.isEmpty) {
-            return Text('لا كاتيجوري مرتبطة',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: Colors.grey));
+            return Text(
+              'لا كاتيجوري مرتبطة',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: Colors.grey),
+            );
           }
           return Wrap(
             spacing: 4,
@@ -354,11 +366,12 @@ class _CategoryChips extends ConsumerWidget {
             children: [
               for (final c in matched)
                 Chip(
-                  materialTapTargetSize:
-                      MaterialTapTargetSize.shrinkWrap,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
-                  label: Text('${c.icon} ${c.name}',
-                      style: const TextStyle(fontSize: 12)),
+                  label: Text(
+                    '${c.icon} ${c.name}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
             ],
@@ -374,8 +387,10 @@ class _CategoryChips extends ConsumerWidget {
 }
 
 // Provider for category IDs of a specific printer.
-final _catIdsProvider =
-    StreamProvider.family<List<String>, String>((ref, printerId) {
+final _catIdsProvider = StreamProvider.family<List<String>, String>((
+  ref,
+  printerId,
+) {
   return ref.watch(printersDaoProvider).watchCategoriesForPrinter(printerId);
 });
 
@@ -386,8 +401,7 @@ class _PrinterFormDialog extends ConsumerStatefulWidget {
   final Printer? existing;
 
   @override
-  ConsumerState<_PrinterFormDialog> createState() =>
-      _PrinterFormDialogState();
+  ConsumerState<_PrinterFormDialog> createState() => _PrinterFormDialogState();
 }
 
 class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
@@ -430,8 +444,9 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
   }
 
   Future<void> _loadCats(String printerId) async {
-    final ids =
-        await ref.read(printersDaoProvider).categoriesForPrinter(printerId);
+    final ids = await ref
+        .read(printersDaoProvider)
+        .categoriesForPrinter(printerId);
     if (mounted) setState(() => _selectedCatIds = ids);
   }
 
@@ -476,8 +491,7 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
     final catsAsync = ref.watch(activeCategoriesProvider);
 
     return AlertDialog(
-      title:
-          Text(widget.existing != null ? 'تعديل الطابعة' : 'إضافة طابعة'),
+      title: Text(widget.existing != null ? 'تعديل الطابعة' : 'إضافة طابعة'),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -494,8 +508,10 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                 autofocus: true,
               ),
               const Gap(14),
-              Text('نوع الطابعة',
-                  style: Theme.of(context).textTheme.labelMedium),
+              Text(
+                'نوع الطابعة',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
               const Gap(6),
               Wrap(
                 spacing: 8,
@@ -510,8 +526,10 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                 ],
               ),
               const Gap(14),
-              Text('الطابعة من النظام',
-                  style: Theme.of(context).textTheme.labelMedium),
+              Text(
+                'الطابعة من النظام',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
               const Gap(6),
               if (_loadingPrinters)
                 const LinearProgressIndicator()
@@ -520,8 +538,8 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                   // Rebuild when the name is typed manually, since
                   // initialValue is only read once.
                   key: ValueKey(_sysNameCtrl.text),
-                  initialValue: _osPrinters
-                          .any((p) => p.name == _sysNameCtrl.text)
+                  initialValue:
+                      _osPrinters.any((p) => p.name == _sysNameCtrl.text)
                       ? _sysNameCtrl.text
                       : null,
                   hint: const Text('اختر طابعة'),
@@ -529,13 +547,18 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                     for (final p in _osPrinters)
                       DropdownMenuItem(
                         value: p.name,
-                        child: Row(children: [
-                          if (p.isDefault)
-                            const Icon(Icons.star,
-                                size: 14, color: Colors.amber),
-                          if (p.isDefault) const Gap(4),
-                          Text(p.name),
-                        ]),
+                        child: Row(
+                          children: [
+                            if (p.isDefault)
+                              const Icon(
+                                Icons.star,
+                                size: 14,
+                                color: Colors.amber,
+                              ),
+                            if (p.isDefault) const Gap(4),
+                            Text(p.name),
+                          ],
+                        ),
                       ),
                   ],
                   onChanged: (v) {
@@ -553,8 +576,10 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                 ),
               ),
               const Gap(14),
-              Text('عرض ورق الطابعة',
-                  style: Theme.of(context).textTheme.labelMedium),
+              Text(
+                'عرض ورق الطابعة',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
               const Gap(6),
               SegmentedButton<int>(
                 segments: const [
@@ -562,7 +587,8 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                   ButtonSegment(value: 58, label: Text('58 مم')),
                 ],
                 selected: {_paperWidth},
-                onSelectionChanged: (s) => setState(() => _paperWidth = s.first),
+                onSelectionChanged: (s) =>
+                    setState(() => _paperWidth = s.first),
               ),
               const Gap(10),
               SwitchListTile(
@@ -573,8 +599,10 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
               ),
               if (_type == PrinterType.category) ...[
                 const Divider(),
-                Text('الكاتيجوري المرتبطة',
-                    style: Theme.of(context).textTheme.labelMedium),
+                Text(
+                  'الكاتيجوري المرتبطة',
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
                 const Gap(4),
                 catsAsync.when(
                   data: (cats) => cats.isEmpty
@@ -584,15 +612,13 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
                             for (final c in cats)
                               CheckboxListTile(
                                 dense: true,
-                                title:
-                                    Text('${c.icon}  ${c.name}'),
+                                title: Text('${c.icon}  ${c.name}'),
                                 subtitle: Text(
-                                    _deptName(c.department),
-                                    style: const TextStyle(
-                                        fontSize: 12)),
+                                  _deptName(c.department),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
                                 value: _selectedCatIds.contains(c.id),
-                                onChanged: (checked) => setState(
-                                    () {
+                                onChanged: (checked) => setState(() {
                                   if (checked == true) {
                                     _selectedCatIds.add(c.id);
                                   } else {
@@ -619,25 +645,24 @@ class _PrinterFormDialogState extends ConsumerState<_PrinterFormDialog> {
         ),
         ElevatedButton(
           onPressed: _save,
-          child: Text(
-              widget.existing != null ? 'حفظ التعديلات' : 'إضافة'),
+          child: Text(widget.existing != null ? 'حفظ التعديلات' : 'إضافة'),
         ),
       ],
     );
   }
 
   String _typeName(PrinterType t) => switch (t) {
-        PrinterType.customer => 'عميل',
-        PrinterType.mainKitchen => 'مطبخ رئيسي',
-        PrinterType.mainBar => 'بار رئيسي',
-        PrinterType.category => 'كاتيجوري',
-      };
+    PrinterType.customer => 'عميل',
+    PrinterType.mainKitchen => 'مطبخ رئيسي',
+    PrinterType.mainBar => 'بار رئيسي',
+    PrinterType.category => 'كاتيجوري',
+  };
 
   String _deptName(CategoryDepartment d) => switch (d) {
-        CategoryDepartment.kitchen => 'مطبخ',
-        CategoryDepartment.bar => 'بار',
-        CategoryDepartment.general => 'عام',
-      };
+    CategoryDepartment.kitchen => 'مطبخ',
+    CategoryDepartment.bar => 'بار',
+    CategoryDepartment.general => 'عام',
+  };
 }
 
 class _EmptyPrinters extends StatelessWidget {
@@ -650,8 +675,11 @@ class _EmptyPrinters extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.print_disabled_outlined,
-              size: 64, color: Colors.grey),
+          const Icon(
+            Icons.print_disabled_outlined,
+            size: 64,
+            color: Colors.grey,
+          ),
           const Gap(16),
           const Text('لا توجد طابعات مضافة بعد'),
           const Gap(12),

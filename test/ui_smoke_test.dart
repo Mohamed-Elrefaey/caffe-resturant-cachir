@@ -237,59 +237,100 @@ void main() {
     },
   );
 
-  testWidgets('POS pricing: dine-in service field is editable and updates the total live; '
-      'takeaway/delivery have no service field', (tester) async {
-    final (c, db) = await _pump(tester, const SizedBox());
-    final table = (await _io(tester, db.sectionsTablesDao.allTables())).first;
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: c,
-      child: MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: PosScreen(tableId: table.id),
+  testWidgets(
+    'POS pricing: dine-in service field is editable and updates the total live; '
+    'takeaway/delivery have no service field',
+    (tester) async {
+      final (c, db) = await _pump(tester, const SizedBox());
+      final table = (await _io(tester, db.sectionsTablesDao.allTables())).first;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: PosScreen(tableId: table.id),
+            ),
+          ),
         ),
-      ),
-    ));
-    await _settle(tester);
-
-    Finder fieldIn(String label) => find.descendant(
-        of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
-        matching: find.byType(TextField));
-
-    expect(find.text('الخدمة'), findsOneWidget);
-    expect(tester.widget<TextField>(fieldIn('الخدمة')).controller!.text, '0', reason: 'defaults to 0');
-    expect(find.text('سعر التوصيل'), findsNothing);
-
-    await tester.tap(find.text('شاي').first); // 15.00
-    await _settle(tester);
-    await tester.enterText(fieldIn('الضريبة %'), '0'); // isolate the service charge
-    await _settle(tester);
-    expect(find.text(formatMoney(1500)), findsWidgets, reason: 'total = subtotal');
-
-    await tester.enterText(fieldIn('الخدمة'), '17');
-    await _settle(tester);
-    expect(find.text('+ ${formatMoney(1700)}'), findsOneWidget);
-    expect(find.text(formatMoney(3200)), findsOneWidget, reason: 'total = 15 + 17 service');
-
-    await tester.tap(find.text('شاي').first); // second tea: items change → total follows
-    await _settle(tester);
-    expect(find.text(formatMoney(4700)), findsOneWidget, reason: 'total = 30 + 17 service');
-
-    for (final mode in [PosMode.takeaway, PosMode.delivery]) {
-      await tester.pumpWidget(UncontrolledProviderScope(
-        container: c,
-        child: MaterialApp(
-          key: UniqueKey(),
-          home: Directionality(textDirection: TextDirection.rtl, child: PosScreen(mode: mode)),
-        ),
-      ));
+      );
       await _settle(tester);
-      expect(find.text('الخدمة'), findsNothing, reason: '$mode has no service charge');
-      expect(find.text('سعر التوصيل'), mode == PosMode.delivery ? findsOneWidget : findsNothing);
-    }
-    expect(tester.takeException(), isNull);
-    await _dispose(tester, c, db);
-  });
+
+      Finder fieldIn(String label) => find.descendant(
+        of: find
+            .ancestor(of: find.text(label), matching: find.byType(Row))
+            .first,
+        matching: find.byType(TextField),
+      );
+
+      expect(find.text('الخدمة'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(fieldIn('الخدمة')).controller!.text,
+        '0',
+        reason: 'defaults to 0',
+      );
+      expect(find.text('سعر التوصيل'), findsNothing);
+
+      await tester.tap(find.text('شاي').first); // 15.00
+      await _settle(tester);
+      await tester.enterText(
+        fieldIn('الضريبة %'),
+        '0',
+      ); // isolate the service charge
+      await _settle(tester);
+      expect(
+        find.text(formatMoney(1500)),
+        findsWidgets,
+        reason: 'total = subtotal',
+      );
+
+      await tester.enterText(fieldIn('الخدمة'), '17');
+      await _settle(tester);
+      expect(find.text('+ ${formatMoney(1700)}'), findsOneWidget);
+      expect(
+        find.text(formatMoney(3200)),
+        findsOneWidget,
+        reason: 'total = 15 + 17 service',
+      );
+
+      await tester.tap(
+        find.text('شاي').first,
+      ); // second tea: items change → total follows
+      await _settle(tester);
+      expect(
+        find.text(formatMoney(4700)),
+        findsOneWidget,
+        reason: 'total = 30 + 17 service',
+      );
+
+      for (final mode in [PosMode.takeaway, PosMode.delivery]) {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: c,
+            child: MaterialApp(
+              key: UniqueKey(),
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: PosScreen(mode: mode),
+              ),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(
+          find.text('الخدمة'),
+          findsNothing,
+          reason: '$mode has no service charge',
+        );
+        expect(
+          find.text('سعر التوصيل'),
+          mode == PosMode.delivery ? findsOneWidget : findsNothing,
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await _dispose(tester, c, db);
+    },
+  );
 
   testWidgets('keyboard: Backspace deletes while typing, goes back otherwise', (
     tester,
@@ -368,13 +409,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400)); // slide-in finished
     final card = tester.getRect(find.byKey(const ValueKey('toast')));
     expect((card.right - 1584).abs(), lessThan(3), reason: 'far right edge');
-    expect((card.center.dy - 500).abs(), lessThan(40), reason: 'vertically centred');
-    final bg = tester.widget<Material>(find.byKey(const ValueKey('toast'))).color!;
+    expect(
+      (card.center.dy - 500).abs(),
+      lessThan(40),
+      reason: 'vertically centred',
+    );
+    final bg = tester
+        .widget<Material>(find.byKey(const ValueKey('toast')))
+        .color!;
     expect(bg.a, closeTo(toastOpacity, 0.01), reason: 'semi-transparent');
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 400)); // slide-out finished
     await _settle(tester);
-    expect(find.text('تم حفظ الإعدادات'), findsNothing, reason: 'slides out after 3s');
+    expect(
+      find.text('تم حفظ الإعدادات'),
+      findsNothing,
+      reason: 'slides out after 3s',
+    );
     await _dispose(tester, c, db);
   });
 
@@ -431,7 +482,11 @@ void main() {
     expect(shift.scheduleName, isNotEmpty);
     expect(shift.plannedEnd, isNotNull);
     expect(shift.cashierName, 'كاشير الصباح');
-    expect(c.read(authProvider).cashierName, 'كاشير الصباح', reason: 'printed on receipts');
+    expect(
+      c.read(authProvider).cashierName,
+      'كاشير الصباح',
+      reason: 'printed on receipts',
+    );
     expect(find.textContaining('إنهاء '), findsOneWidget);
     await _io(tester, db.employeesDao.incrementShiftSales(shift.id, 5000));
 
@@ -705,39 +760,62 @@ void main() {
     },
   );
 
-  testWidgets('products screen: each category with its products', (tester) async {
+  testWidgets('products screen: each category with its products', (
+    tester,
+  ) async {
     final (c, db) = await _pump(tester, const ProductsTab());
     expect(find.textContaining('مشروبات'), findsOneWidget);
     expect(find.text('5 منتج'), findsOneWidget);
     expect(find.text('4 منتج'), findsOneWidget);
     expect(find.text('3 منتج'), findsOneWidget);
     // Products sit under their category.
-    final drinks = find.ancestor(of: find.textContaining('مشروبات'), matching: find.byType(ExpansionTile));
-    expect(find.descendant(of: drinks, matching: find.text('شاي')), findsOneWidget);
-    expect(find.descendant(of: drinks, matching: find.text('برجر لحم')), findsNothing);
+    final drinks = find.ancestor(
+      of: find.textContaining('مشروبات'),
+      matching: find.byType(ExpansionTile),
+    );
+    expect(
+      find.descendant(of: drinks, matching: find.text('شاي')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: drinks, matching: find.text('برجر لحم')),
+      findsNothing,
+    );
     await _dispose(tester, c, db);
   });
 
-  testWidgets('orders screen: no tabs, orders grouped under the shift', (tester) async {
+  testWidgets('orders screen: no tabs, orders grouped under the shift', (
+    tester,
+  ) async {
     final (c, db) = await _pump(tester, const SizedBox());
     final shift = c.read(authProvider).shift!;
-    await _io(tester, db.ordersDao.insertOrder(OrdersCompanion.insert(
-      id: 'o1',
-      employeeId: shift.employeeId,
-      type: OrderType.takeaway,
-      createdAt: DateTime.now().toUtc(),
-      status: const Value(OrderStatus.paid),
-      paidAt: Value(DateTime.now().toUtc()),
-      totalAmount: const Value(4500),
-      orderNumber: const Value(77),
-    )));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: c,
-      child: const MaterialApp(
-        home: Directionality(textDirection: TextDirection.rtl, child: OrdersScreen()),
+    await _io(
+      tester,
+      db.ordersDao.insertOrder(
+        OrdersCompanion.insert(
+          id: 'o1',
+          employeeId: shift.employeeId,
+          type: OrderType.takeaway,
+          createdAt: DateTime.now().toUtc(),
+          status: const Value(OrderStatus.paid),
+          paidAt: Value(DateTime.now().toUtc()),
+          totalAmount: const Value(4500),
+          orderNumber: const Value(77),
+        ),
       ),
-    ));
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: OrdersScreen(),
+          ),
+        ),
+      ),
+    );
     await _settle(tester);
     expect(find.byType(TabBar), findsNothing);
     expect(find.text('الطلبات حسب الورديات'), findsOneWidget);
@@ -746,34 +824,55 @@ void main() {
     expect(find.text('#77'), findsOneWidget);
     await _dispose(tester, c, db);
   });
-  testWidgets('service workspace: rail switches tables/takeaway/delivery; table order opens inside',
-      (tester) async {
-    final (c, db) = await _pump(tester, const ServiceWorkspace(initial: 0));
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text('ابحث برقم الطاولة...'), findsOneWidget);
+  testWidgets(
+    'service workspace: rail switches tables/takeaway/delivery; table order opens inside',
+    (tester) async {
+      final (c, db) = await _pump(tester, const ServiceWorkspace(initial: 0));
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.text('ابحث برقم الطاولة...'), findsOneWidget);
 
-    await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('تيك أواي')));
-    await _settle(tester);
-    expect(find.text('ابحث عن صنف...'), findsWidgets);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.text('تيك أواي'),
+        ),
+      );
+      await _settle(tester);
+      expect(find.text('ابحث عن صنف...'), findsWidgets);
 
-    await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('الطاولات')));
-    await _settle(tester);
-    await tester.tap(find.text('طاولة 1'));
-    await _settle(tester);
-    // The table's order screen opened inside the workspace; the rail stays.
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text('ابحث عن صنف...'), findsWidgets);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.text('الطاولات'),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('طاولة 1'));
+      await _settle(tester);
+      // The table's order screen opened inside the workspace; the rail stays.
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.text('ابحث عن صنف...'), findsWidgets);
 
-    // Backspace (not typing) goes back one step inside the section.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.tap(find.byType(NavigationRail).first, warnIfMissed: false);
-    await _settle(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await _settle(tester);
-    expect(find.byType(NavigationRail), findsOneWidget, reason: 'still in the workspace');
-    expect(find.text('ابحث برقم الطاولة...'), findsOneWidget, reason: 'back on the tables');
-    await _dispose(tester, c, db);
-  });}
+      // Backspace (not typing) goes back one step inside the section.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.tap(find.byType(NavigationRail).first, warnIfMissed: false);
+      await _settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await _settle(tester);
+      expect(
+        find.byType(NavigationRail),
+        findsOneWidget,
+        reason: 'still in the workspace',
+      );
+      expect(
+        find.text('ابحث برقم الطاولة...'),
+        findsOneWidget,
+        reason: 'back on the tables',
+      );
+      await _dispose(tester, c, db);
+    },
+  );
+}
 
 class _ShiftBar extends StatelessWidget implements PreferredSizeWidget {
   const _ShiftBar();

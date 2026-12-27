@@ -43,7 +43,9 @@ class EmployeesScreen extends ConsumerWidget {
       ),
       body: employeesAsync.when(
         data: (employees) {
-          if (employees.isEmpty) return const Center(child: Text('لا يوجد موظفون'));
+          if (employees.isEmpty) {
+            return const Center(child: Text('لا يوجد موظفون'));
+          }
           return ListView.builder(
             padding: const EdgeInsets.all(12),
             itemCount: employees.length,
@@ -63,8 +65,13 @@ class EmployeesScreen extends ConsumerWidget {
                     children: [
                       Switch(
                         value: e.isActive,
-                        onChanged: (v) => ref.read(employeesDaoProvider).updateEmployee(
-                              EmployeesCompanion(id: Value(e.id), isActive: Value(v)),
+                        onChanged: (v) => ref
+                            .read(employeesDaoProvider)
+                            .updateEmployee(
+                              EmployeesCompanion(
+                                id: Value(e.id),
+                                isActive: Value(v),
+                              ),
                             ),
                       ),
                       IconButton(
@@ -94,7 +101,11 @@ class EmployeesScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref, {Employee? employee}) async {
+  Future<void> _editDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Employee? employee,
+  }) async {
     final nameController = TextEditingController(text: employee?.name ?? '');
     final pinController = TextEditingController(text: employee?.pin ?? '');
     EmployeeRole role = employee?.role ?? EmployeeRole.waiter;
@@ -110,17 +121,28 @@ class EmployeesScreen extends ConsumerWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: nameController, decoration: const InputDecoration(labelText: 'الاسم'), autofocus: true),
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: 'الاسم'),
+                    autofocus: true,
+                  ),
                   TextField(
                     controller: pinController,
-                    decoration: const InputDecoration(labelText: 'الرقم السري (4 أرقام)'),
+                    decoration: const InputDecoration(
+                      labelText: 'الرقم السري (4 أرقام)',
+                    ),
                     keyboardType: TextInputType.number,
                     maxLength: 4,
                   ),
                   DropdownButtonFormField<EmployeeRole>(
                     initialValue: role,
-                    decoration: const InputDecoration(labelText: 'الدور الوظيفي'),
-                    items: [for (final r in EmployeeRole.values) DropdownMenuItem(value: r, child: Text(_roleLabel(r)))],
+                    decoration: const InputDecoration(
+                      labelText: 'الدور الوظيفي',
+                    ),
+                    items: [
+                      for (final r in EmployeeRole.values)
+                        DropdownMenuItem(value: r, child: Text(_roleLabel(r))),
+                    ],
                     onChanged: (v) => setState(() => role = v ?? role),
                   ),
                   SwitchListTile(
@@ -132,8 +154,14 @@ class EmployeesScreen extends ConsumerWidget {
                 ],
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-                ElevatedButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('حفظ')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('حفظ'),
+                ),
               ],
             );
           },
@@ -150,21 +178,25 @@ class EmployeesScreen extends ConsumerWidget {
 
     final dao = ref.read(employeesDaoProvider);
     if (employee == null) {
-      await dao.insertEmployee(EmployeesCompanion.insert(
-        id: _uuid.v4(),
-        name: name,
-        pin: pin,
-        role: role,
-        isActive: Value(isActive),
-      ));
+      await dao.insertEmployee(
+        EmployeesCompanion.insert(
+          id: _uuid.v4(),
+          name: name,
+          pin: pin,
+          role: role,
+          isActive: Value(isActive),
+        ),
+      );
     } else {
-      await dao.updateEmployee(EmployeesCompanion(
-        id: Value(employee.id),
-        name: Value(name),
-        pin: Value(pin),
-        role: Value(role),
-        isActive: Value(isActive),
-      ));
+      await dao.updateEmployee(
+        EmployeesCompanion(
+          id: Value(employee.id),
+          name: Value(name),
+          pin: Value(pin),
+          role: Value(role),
+          isActive: Value(isActive),
+        ),
+      );
     }
   }
 
@@ -195,9 +227,7 @@ class _ShiftHistoryDialog extends ConsumerWidget {
             return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final s in shifts) _ShiftTile(shift: s),
-                ],
+                children: [for (final s in shifts) _ShiftTile(shift: s)],
               ),
             );
           },
@@ -206,7 +236,10 @@ class _ShiftHistoryDialog extends ConsumerWidget {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إغلاق')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إغلاق'),
+        ),
       ],
     );
   }
@@ -234,19 +267,35 @@ class _ShiftTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(_fmt(shift.startedAt), style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  _fmt(shift.startedAt),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const Gap(6),
                 if (isOpen)
-                  const Chip(label: Text('نشطة', style: TextStyle(fontSize: 12)), visualDensity: VisualDensity.compact),
+                  const Chip(
+                    label: Text('نشطة', style: TextStyle(fontSize: 12)),
+                    visualDensity: VisualDensity.compact,
+                  ),
               ],
             ),
-            if (!isOpen) Text('حتى ${_fmt(shift.endedAt!)}', style: Theme.of(context).textTheme.bodySmall),
+            if (!isOpen)
+              Text(
+                'حتى ${_fmt(shift.endedAt!)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             const Gap(4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('افتتاحي: ${formatMoney(shift.openingCash)}', style: Theme.of(context).textTheme.bodySmall),
-                Text('المبيعات: ${formatMoney(shift.totalSales)}', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'افتتاحي: ${formatMoney(shift.openingCash)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  'المبيعات: ${formatMoney(shift.totalSales)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ],

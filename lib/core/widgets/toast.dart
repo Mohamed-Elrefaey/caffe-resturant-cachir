@@ -55,7 +55,10 @@ class _Toast extends StatefulWidget {
 }
 
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
-  late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
+  late final _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+  );
   Timer? _timer;
 
   @override
@@ -79,11 +82,11 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   }
 
   Color get _color => switch (widget.kind) {
-        ToastKind.info => const Color(0xFF2A2F45),
-        ToastKind.success => const Color(0xFF1E6B45),
-        ToastKind.warning => const Color(0xFFB25A00),
-        ToastKind.error => const Color(0xFFB3261E),
-      };
+    ToastKind.info => const Color(0xFF2A2F45),
+    ToastKind.success => const Color(0xFF1E6B45),
+    ToastKind.warning => const Color(0xFFB25A00),
+    ToastKind.error => const Color(0xFFB3261E),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -95,8 +98,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       child: Center(
         child: SlideTransition(
           // Slides in from beyond the right edge and back out the same way.
-          position: Tween(begin: const Offset(1.2, 0), end: Offset.zero)
-              .animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic)),
+          position: Tween(
+            begin: const Offset(1.2, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic)),
           child: FadeTransition(
             opacity: _anim,
             child: Material(
@@ -109,7 +114,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: width, minWidth: 220),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     child: Text(
                       widget.message,
                       style: const TextStyle(color: Colors.white, fontSize: 15),

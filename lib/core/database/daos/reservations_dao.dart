@@ -5,12 +5,14 @@ import '../tables.dart';
 part 'reservations_dao.g.dart';
 
 @DriftAccessor(tables: [Reservations])
-class ReservationsDao extends DatabaseAccessor<AppDatabase> with _$ReservationsDaoMixin {
+class ReservationsDao extends DatabaseAccessor<AppDatabase>
+    with _$ReservationsDaoMixin {
   ReservationsDao(super.db);
 
   Stream<List<Reservation>> watchAll() {
-    return (select(reservations)..orderBy([(t) => OrderingTerm(expression: t.reservedAt)]))
-        .watch();
+    return (select(
+      reservations,
+    )..orderBy([(t) => OrderingTerm(expression: t.reservedAt)])).watch();
   }
 
   Stream<List<Reservation>> watchUpcoming() {
@@ -24,8 +26,9 @@ class ReservationsDao extends DatabaseAccessor<AppDatabase> with _$ReservationsD
       into(reservations).insert(entry);
 
   Future<bool> updateReservation(ReservationsCompanion entry) async {
-    final rows =
-        await (update(reservations)..where((t) => t.id.equals(entry.id.value))).write(entry);
+    final rows = await (update(
+      reservations,
+    )..where((t) => t.id.equals(entry.id.value))).write(entry);
     return rows > 0;
   }
 
@@ -34,7 +37,11 @@ class ReservationsDao extends DatabaseAccessor<AppDatabase> with _$ReservationsD
 
   Stream<Reservation?> watchUpcomingForTable(String tableId) {
     return (select(reservations)
-          ..where((t) => t.tableId.equals(tableId) & t.status.equalsValue(ReservationStatus.upcoming))
+          ..where(
+            (t) =>
+                t.tableId.equals(tableId) &
+                t.status.equalsValue(ReservationStatus.upcoming),
+          )
           ..orderBy([(t) => OrderingTerm(expression: t.reservedAt)]))
         .watchSingleOrNull();
   }

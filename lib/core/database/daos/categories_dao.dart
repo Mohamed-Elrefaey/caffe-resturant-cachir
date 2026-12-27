@@ -5,13 +5,14 @@ import '../tables.dart';
 part 'categories_dao.g.dart';
 
 @DriftAccessor(tables: [Categories])
-class CategoriesDao extends DatabaseAccessor<AppDatabase> with _$CategoriesDaoMixin {
+class CategoriesDao extends DatabaseAccessor<AppDatabase>
+    with _$CategoriesDaoMixin {
   CategoriesDao(super.db);
 
   Stream<List<Category>> watchAll() {
-    return (select(categories)
-          ..orderBy([(t) => OrderingTerm(expression: t.displayOrder)]))
-        .watch();
+    return (select(
+      categories,
+    )..orderBy([(t) => OrderingTerm(expression: t.displayOrder)])).watch();
   }
 
   Stream<List<Category>> watchActive() {
@@ -24,10 +25,13 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase> with _$CategoriesDaoMi
   Future<Category?> getById(String id) =>
       (select(categories)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<int> insertCategory(CategoriesCompanion entry) => into(categories).insert(entry);
+  Future<int> insertCategory(CategoriesCompanion entry) =>
+      into(categories).insert(entry);
 
   Future<bool> updateCategory(CategoriesCompanion entry) async {
-    final rows = await (update(categories)..where((t) => t.id.equals(entry.id.value))).write(entry);
+    final rows = await (update(
+      categories,
+    )..where((t) => t.id.equals(entry.id.value))).write(entry);
     return rows > 0;
   }
 

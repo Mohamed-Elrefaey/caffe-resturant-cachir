@@ -44,52 +44,74 @@ const _uuid = Uuid();
 final _errors = <String>[];
 
 Future<void> _loadFonts() async {
-  final regular = File('assets/fonts/NotoSansArabic-Regular.ttf').readAsBytesSync();
-  final bold = File('assets/fonts/print/NotoSansArabic-Bold-static.ttf').readAsBytesSync();
-  for (final family in ['NotoSansArabic', 'FlutterTest', 'Segoe UI', 'Roboto']) {
+  final regular = File(
+    'assets/fonts/NotoSansArabic-Regular.ttf',
+  ).readAsBytesSync();
+  final bold = File(
+    'assets/fonts/print/NotoSansArabic-Bold-static.ttf',
+  ).readAsBytesSync();
+  for (final family in [
+    'NotoSansArabic',
+    'FlutterTest',
+    'Segoe UI',
+    'Roboto',
+  ]) {
     await (FontLoader(family)
           ..addFont(Future.value(ByteData.sublistView(regular)))
           ..addFont(Future.value(ByteData.sublistView(bold))))
         .load();
   }
-  final root = Platform.environment['FLUTTER_ROOT'] ?? r'C:\flutter\src\flutter';
-  final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-  await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync()))))
+  final root =
+      Platform.environment['FLUTTER_ROOT'] ?? r'C:\flutter\src\flutter';
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  await (FontLoader('MaterialIcons')
+        ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync()))))
       .load();
 }
 
 /// Lets real I/O (SQLite, streams) complete, then renders the result.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
     await tester.pump(const Duration(milliseconds: 50));
   }
   await tester.pump(const Duration(milliseconds: 400));
 }
 
-Future<void> _show(WidgetTester tester, ProviderContainer c, Widget screen) async {
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: c,
-    child: RepaintBoundary(
-      key: _boundary,
-      child: MaterialApp(
-        key: UniqueKey(),
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: KeyedSubtree(key: UniqueKey(), child: screen),
+Future<void> _show(
+  WidgetTester tester,
+  ProviderContainer c,
+  Widget screen,
+) async {
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: c,
+      child: RepaintBoundary(
+        key: _boundary,
+        child: MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: KeyedSubtree(key: UniqueKey(), child: screen),
+          ),
         ),
       ),
     ),
-  ));
+  );
   await _settle(tester);
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
   await _settle(tester);
   final bytes = await tester.runAsync(() async {
-    final ro = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final ro =
+        _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final img = await ro.toImage(pixelRatio: 1);
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     return data!.buffer.asUint8List();
@@ -121,19 +143,36 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final tmp = (await tester.runAsync(() => Directory.systemTemp.createTemp('cafe_ui_')))!;
-    final db = AppDatabase.forTesting(NativeDatabase(File('${tmp.path}/ui.sqlite')));
-    final c = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
-    final settings = AppSettings(businessName: 'Caffe & Resturant', printMode: PrintMode.categoryBased.name);
-    final service = OrderWorkflowService(db, settings: () => settings, executor: (_) async {});
+    final tmp = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('cafe_ui_'),
+    ))!;
+    final db = AppDatabase.forTesting(
+      NativeDatabase(File('${tmp.path}/ui.sqlite')),
+    );
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    final settings = AppSettings(
+      businessName: 'Caffe & Resturant',
+      printMode: PrintMode.categoryBased.name,
+    );
+    final service = OrderWorkflowService(
+      db,
+      settings: () => settings,
+      executor: (_) async {},
+    );
 
     // ── Sample data ──────────────────────────────────────────────────────
-    await tester.runAsync(() => c.read(authProvider.notifier).loginWithPin('0000'));
+    await tester.runAsync(
+      () => c.read(authProvider.notifier).loginWithPin('0000'),
+    );
     final admin = c.read(authProvider).employee!;
     await tester.runAsync(() async {
       if (c.read(authProvider).shift == null) {
         final slots = await db.employeesDao.getSchedules();
-        await c.read(authProvider.notifier).startShift(50000, schedule: slots.first);
+        await c
+            .read(authProvider.notifier)
+            .startShift(50000, schedule: slots.first);
       }
     });
 
@@ -143,68 +182,176 @@ void main() {
     await tester.runAsync(() async {
       final cats = await db.select(db.categories).get();
       final hot = cats.first;
-      await db.printersDao.insertPrinter(PrintersCompanion.insert(
-          id: _uuid.v4(), name: 'طابعة الكاشير الرئيسية بجوار الباب', type: PrinterType.customer,
-          systemName: const Value('XP-80C Cashier Printer (USB001)')));
-      await db.printersDao.insertPrinter(PrintersCompanion.insert(
-          id: _uuid.v4(), name: 'المطبخ', type: PrinterType.mainKitchen, systemName: const Value('XP-80 Kitchen')));
+      await db.printersDao.insertPrinter(
+        PrintersCompanion.insert(
+          id: _uuid.v4(),
+          name: 'طابعة الكاشير الرئيسية بجوار الباب',
+          type: PrinterType.customer,
+          systemName: const Value('XP-80C Cashier Printer (USB001)'),
+        ),
+      );
+      await db.printersDao.insertPrinter(
+        PrintersCompanion.insert(
+          id: _uuid.v4(),
+          name: 'المطبخ',
+          type: PrinterType.mainKitchen,
+          systemName: const Value('XP-80 Kitchen'),
+        ),
+      );
 
       final longId = _uuid.v4();
-      await db.productsDao.insertProduct(ProductsCompanion.insert(
-          id: longId, categoryId: hot.id,
-          name: 'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية', price: 12500));
+      await db.productsDao.insertProduct(
+        ProductsCompanion.insert(
+          id: longId,
+          categoryId: hot.id,
+          name: 'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية',
+          price: 12500,
+        ),
+      );
       final sized = _uuid.v4();
       await db.productsDao.insertProduct(
-          ProductsCompanion.insert(id: sized, categoryId: hot.id, name: 'لاتيه بالأحجام', price: 6000));
+        ProductsCompanion.insert(
+          id: sized,
+          categoryId: hot.id,
+          name: 'لاتيه بالأحجام',
+          price: 6000,
+        ),
+      );
       final group = _uuid.v4();
-      await db.productsDao.insertModifierGroup(ModifierGroupsCompanion.insert(
-          id: group, productId: sized, name: 'الحجم', isRequired: const Value(true)));
+      await db.productsDao.insertModifierGroup(
+        ModifierGroupsCompanion.insert(
+          id: group,
+          productId: sized,
+          name: 'الحجم',
+          isRequired: const Value(true),
+        ),
+      );
       for (final (n, p) in [('صغير', 0), ('وسط', 1000), ('كبير', 2000)]) {
         await db.productsDao.insertModifier(
-            ModifiersCompanion.insert(id: _uuid.v4(), groupId: group, name: n, extraPrice: Value(p)));
+          ModifiersCompanion.insert(
+            id: _uuid.v4(),
+            groupId: group,
+            name: n,
+            extraPrice: Value(p),
+          ),
+        );
       }
 
       final tables = await db.sectionsTablesDao.allTables();
       tableId = tables[1].id;
       Future<String> order(OrderType type, int number, {String? table}) async {
         final id = _uuid.v4();
-        await db.ordersDao.insertOrder(OrdersCompanion.insert(
-          id: id, employeeId: admin.id, type: type, createdAt: DateTime.now().toUtc(),
-          tableId: Value(table), orderNumber: Value(number)));
+        await db.ordersDao.insertOrder(
+          OrdersCompanion.insert(
+            id: id,
+            employeeId: admin.id,
+            type: type,
+            createdAt: DateTime.now().toUtc(),
+            tableId: Value(table),
+            orderNumber: Value(number),
+          ),
+        );
         if (table != null) await db.sectionsTablesDao.setOccupied(table, true);
         return id;
       }
 
-      Future<void> item(String orderId, String productId, String name, int price, int qty,
-              {String notes = ''}) =>
-          db.ordersDao.insertOrderItem(OrderItemsCompanion.insert(
-              id: _uuid.v4(), orderId: orderId, productId: productId, name: name, price: price,
-              quantity: Value(qty), notes: Value(notes)));
+      Future<void> item(
+        String orderId,
+        String productId,
+        String name,
+        int price,
+        int qty, {
+        String notes = '',
+      }) => db.ordersDao.insertOrderItem(
+        OrderItemsCompanion.insert(
+          id: _uuid.v4(),
+          orderId: orderId,
+          productId: productId,
+          name: name,
+          price: price,
+          quantity: Value(qty),
+          notes: Value(notes),
+        ),
+      );
 
       dineIn = await order(OrderType.dineIn, 5003, table: tableId);
-      await item(dineIn, longId, 'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية', 12500, 12);
-      await item(dineIn, sized, 'لاتيه بالأحجام', 8000, 2, notes: 'بدون سكر، حليب شوفان، ساخن جدًا من فضلك');
-      await service.sendNewItems(orderId: dineIn, employeeId: admin.id, waiterName: admin.name);
+      await item(
+        dineIn,
+        longId,
+        'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية',
+        12500,
+        12,
+      );
+      await item(
+        dineIn,
+        sized,
+        'لاتيه بالأحجام',
+        8000,
+        2,
+        notes: 'بدون سكر، حليب شوفان، ساخن جدًا من فضلك',
+      );
+      await service.sendNewItems(
+        orderId: dineIn,
+        employeeId: admin.id,
+        waiterName: admin.name,
+      );
       final t2 = await order(OrderType.dineIn, 12045, table: tables[3].id);
       await item(t2, sized, 'لاتيه بالأحجام', 6000, 3);
 
-      customerId = await db.customersDao.createCustomer('عبد الرحمن محمد عبد العزيز الشرقاوي');
+      customerId = await db.customersDao.createCustomer(
+        'عبد الرحمن محمد عبد العزيز الشرقاوي',
+      );
       await db.customersDao.addPhone(customerId, '01012345678');
-      await db.customersDao.addAddress(customerId, '12 شارع البحر الأعظم، برج النور، الدور الحادي عشر، شقة 1104، شبين الكوم');
+      await db.customersDao.addAddress(
+        customerId,
+        '12 شارع البحر الأعظم، برج النور، الدور الحادي عشر، شقة 1104، شبين الكوم',
+      );
       final past = await order(OrderType.delivery, 10231);
-      await item(past, longId, 'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية', 12500, 2);
+      await item(
+        past,
+        longId,
+        'فرابتشينو كراميل بالكريمة المخفوقة وصوص الشوكولاتة البلجيكية',
+        12500,
+        2,
+      );
       await service.payOrder(
-        orderId: past, employeeId: admin.id, cashierName: admin.name, sendNewItems: true,
-        payment: const PaymentInput(method: PaymentMethod.cash, total: 27500, cashReceived: 27500,
-            deliveryFee: 2500, customerName: 'عبد الرحمن محمد عبد العزيز الشرقاوي',
-            customerPhone: '01012345678', customerAddress: '12 شارع البحر الأعظم'));
-      await db.expensesDao.insertExpense(ExpensesCompanion.insert(
-          id: _uuid.v4(), employeeId: admin.id, category: 'خامات', amount: 125000,
-          description: const Value('شراء بن وحليب وسكر للأسبوع القادم من المورد الرئيسي'), createdAt: DateTime.now().toUtc()));
-      await db.reservationsDao.insertReservation(ReservationsCompanion.insert(
-          id: _uuid.v4(), tableId: tables[2].id, customerName: 'منى عبد الله', reservedAt: DateTime.now().toUtc(),
-          customerPhone: const Value('01122223333'), partySize: const Value(6),
-          notes: const Value('عيد ميلاد — تجهيز كيكة')));
+        orderId: past,
+        employeeId: admin.id,
+        cashierName: admin.name,
+        sendNewItems: true,
+        payment: const PaymentInput(
+          method: PaymentMethod.cash,
+          total: 27500,
+          cashReceived: 27500,
+          deliveryFee: 2500,
+          customerName: 'عبد الرحمن محمد عبد العزيز الشرقاوي',
+          customerPhone: '01012345678',
+          customerAddress: '12 شارع البحر الأعظم',
+        ),
+      );
+      await db.expensesDao.insertExpense(
+        ExpensesCompanion.insert(
+          id: _uuid.v4(),
+          employeeId: admin.id,
+          category: 'خامات',
+          amount: 125000,
+          description: const Value(
+            'شراء بن وحليب وسكر للأسبوع القادم من المورد الرئيسي',
+          ),
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
+      await db.reservationsDao.insertReservation(
+        ReservationsCompanion.insert(
+          id: _uuid.v4(),
+          tableId: tables[2].id,
+          customerName: 'منى عبد الله',
+          reservedAt: DateTime.now().toUtc(),
+          customerPhone: const Value('01122223333'),
+          partySize: const Value(6),
+          notes: const Value('عيد ميلاد — تجهيز كيكة'),
+        ),
+      );
     });
 
     // ── Screens ──────────────────────────────────────────────────────────
@@ -219,14 +366,21 @@ void main() {
     await _show(tester, c, PosScreen(orderId: dineIn, tableId: tableId));
     await _shot(tester, '04_pos_dinein');
     await tester.enterText(
-        find.descendant(
-            of: find.ancestor(of: find.text('الخدمة'), matching: find.byType(Row)).first,
-            matching: find.byType(TextField)),
-        '1250');
+      find.descendant(
+        of: find
+            .ancestor(of: find.text('الخدمة'), matching: find.byType(Row))
+            .first,
+        matching: find.byType(TextField),
+      ),
+      '1250',
+    );
     await _settle(tester);
     await _shot(tester, '04b_pos_dinein_service');
     await _show(tester, c, const PosScreen(mode: PosMode.takeaway));
-    await tester.enterText(find.widgetWithText(TextField, 'ابحث عن صنف...'), 'بالأحجام');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'ابحث عن صنف...'),
+      'بالأحجام',
+    );
     await _settle(tester);
     await tester.tap(find.text('لاتيه بالأحجام'));
     await _settle(tester);
@@ -235,7 +389,10 @@ void main() {
     await _settle(tester);
     await _shot(tester, '06_pos_takeaway');
     await _show(tester, c, const PosScreen(mode: PosMode.delivery));
-    await tester.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '01012345678');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'رقم الهاتف'),
+      '01012345678',
+    );
     await _settle(tester);
     await _shot(tester, '07_pos_delivery');
 
@@ -288,7 +445,9 @@ void main() {
     var closed = false;
     db.close().then((_) => closed = true);
     for (var i = 0; i < 100 && !closed; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 20));
     }
     await tester.runAsync(() async {

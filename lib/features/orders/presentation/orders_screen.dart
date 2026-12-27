@@ -93,12 +93,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                 o.customerName.toLowerCase().contains(q),
                           )
                           .toList();
-                final groups = groupOrdersByShift(
-                  shifts,
-                  filtered,
-                )
+                final groups = groupOrdersByShift(shifts, filtered)
                     // Empty ended shifts only add noise; the running one stays.
-                    .where((g) => g.orders.isNotEmpty || (q.isEmpty && g.shift?.endedAt == null))
+                    .where(
+                      (g) =>
+                          g.orders.isNotEmpty ||
+                          (q.isEmpty && g.shift?.endedAt == null),
+                    )
                     .toList();
                 if (groups.isEmpty) {
                   return const Center(child: Text('لا توجد طلبات'));
@@ -230,9 +231,11 @@ class _OrderCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              formatMoney(order.status == OrderStatus.paid
-                  ? order.totalAmount
-                  : ref.watch(orderValueProvider(order.id)).value ?? 0),
+              formatMoney(
+                order.status == OrderStatus.paid
+                    ? order.totalAmount
+                    : ref.watch(orderValueProvider(order.id)).value ?? 0,
+              ),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(width: 8),
@@ -331,15 +334,24 @@ class _OrderDetailsDialog extends ConsumerWidget {
                   '${(order.tax / 100).toStringAsFixed(0)}%',
                 ),
               _row(
-                order.status == OrderStatus.paid ? 'الإجمالي' : 'قيمة الأصناف حتى الآن',
-                formatMoney(order.status == OrderStatus.paid
-                    ? order.totalAmount
-                    : items.fold<int>(
-                        0,
-                        (s, e) =>
-                            s +
-                            (e.item.price + e.modifiers.fold<int>(0, (m, x) => m + x.extraPrice)) *
-                                e.item.quantity)),
+                order.status == OrderStatus.paid
+                    ? 'الإجمالي'
+                    : 'قيمة الأصناف حتى الآن',
+                formatMoney(
+                  order.status == OrderStatus.paid
+                      ? order.totalAmount
+                      : items.fold<int>(
+                          0,
+                          (s, e) =>
+                              s +
+                              (e.item.price +
+                                      e.modifiers.fold<int>(
+                                        0,
+                                        (m, x) => m + x.extraPrice,
+                                      )) *
+                                  e.item.quantity,
+                        ),
+                ),
                 bold: true,
               ),
               if (order.notes.isNotEmpty) ...[

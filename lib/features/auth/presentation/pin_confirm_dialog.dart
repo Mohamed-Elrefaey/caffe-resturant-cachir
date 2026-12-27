@@ -12,7 +12,10 @@ Future<bool> showPinConfirmDialog(
   BuildContext context,
   WidgetRef ref, {
   required String title,
-  List<EmployeeRole> allowedRoles = const [EmployeeRole.admin, EmployeeRole.manager],
+  List<EmployeeRole> allowedRoles = const [
+    EmployeeRole.admin,
+    EmployeeRole.manager,
+  ],
 }) async {
   final controller = TextEditingController();
   String? error;
@@ -47,14 +50,21 @@ Future<bool> showPinConfirmDialog(
               ),
               ElevatedButton(
                 onPressed: () async {
-                  final employee = await ref.read(employeesDaoProvider).getByPin(controller.text.trim());
-                  if (employee == null || !allowedRoles.contains(employee.role)) {
-                    setState(() => error = 'الرقم السري غير صحيح أو لا يملك الصلاحية');
+                  final employee = await ref
+                      .read(employeesDaoProvider)
+                      .getByPin(controller.text.trim());
+                  if (employee == null ||
+                      !allowedRoles.contains(employee.role)) {
+                    setState(
+                      () => error = 'الرقم السري غير صحيح أو لا يملك الصلاحية',
+                    );
                     return;
                   }
                   if (context.mounted) Navigator.of(context).pop(true);
                 },
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                ),
                 child: const Text('تأكيد'),
               ),
             ],

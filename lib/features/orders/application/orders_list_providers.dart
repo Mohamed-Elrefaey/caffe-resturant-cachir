@@ -4,12 +4,18 @@ import '../../../core/database/dao_providers.dart';
 import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
 
-final employeeNameProvider = FutureProvider.family<String, String>((ref, employeeId) async {
+final employeeNameProvider = FutureProvider.family<String, String>((
+  ref,
+  employeeId,
+) async {
   final employee = await ref.watch(employeesDaoProvider).getById(employeeId);
   return employee?.name ?? '';
 });
 
-final tableNameProvider = FutureProvider.family<String?, String>((ref, tableId) async {
+final tableNameProvider = FutureProvider.family<String?, String>((
+  ref,
+  tableId,
+) async {
   final table = await ref.watch(sectionsTablesDaoProvider).getTable(tableId);
   return table?.name;
 });
@@ -39,13 +45,16 @@ class ShiftOrders {
 /// * still open → the running shift (carried over), else where it was created.
 /// Shifts are returned newest first.
 List<ShiftOrders> groupOrdersByShift(List<Shift> shifts, List<Order> orders) {
-  final sorted = [...shifts]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+  final sorted = [...shifts]
+    ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
   final open = sorted.where((s) => s.endedAt == null).firstOrNull;
 
   Shift? containing(DateTime t) {
     for (final s in sorted) {
       final end = s.endedAt;
-      if (!t.isBefore(s.startedAt) && (end == null || t.isBefore(end))) return s;
+      if (!t.isBefore(s.startedAt) && (end == null || t.isBefore(end))) {
+        return s;
+      }
     }
     return null;
   }
@@ -60,7 +69,9 @@ List<ShiftOrders> groupOrdersByShift(List<Shift> shifts, List<Order> orders) {
     byShift.putIfAbsent(s?.id, () => []).add(o);
   }
   for (final list in byShift.values) {
-    list.sort((a, b) => (b.paidAt ?? b.createdAt).compareTo(a.paidAt ?? a.createdAt));
+    list.sort(
+      (a, b) => (b.paidAt ?? b.createdAt).compareTo(a.paidAt ?? a.createdAt),
+    );
   }
   return [
     for (final s in sorted) ShiftOrders(s, byShift[s.id] ?? const []),

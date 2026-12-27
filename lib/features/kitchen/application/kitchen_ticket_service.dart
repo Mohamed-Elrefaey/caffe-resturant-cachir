@@ -23,12 +23,12 @@ class KitchenTicketItem {
   });
 
   Map<String, dynamic> toJson() => {
-        'orderItemId': orderItemId,
-        'name': name,
-        'qty': quantity,
-        'mods': [for (final m in modifiers) m.toJson()],
-        'notes': notes,
-      };
+    'orderItemId': orderItemId,
+    'name': name,
+    'qty': quantity,
+    'mods': [for (final m in modifiers) m.toJson()],
+    'notes': notes,
+  };
 }
 
 /// ticketType values stored on PrintJobs.
@@ -60,8 +60,12 @@ Future<List<TicketRoute>> routeKitchenItems({
   required PrintersDao printersDao,
 }) async {
   if (items.isEmpty) return [];
-  final barItems = items.where((i) => i.department == CategoryDepartment.bar).toList();
-  final kitchenItems = items.where((i) => i.department != CategoryDepartment.bar).toList();
+  final barItems = items
+      .where((i) => i.department == CategoryDepartment.bar)
+      .toList();
+  final kitchenItems = items
+      .where((i) => i.department != CategoryDepartment.bar)
+      .toList();
 
   final routes = <TicketRoute>[];
   switch (mode) {
@@ -70,23 +74,37 @@ Future<List<TicketRoute>> routeKitchenItems({
       if (kitchenItems.isNotEmpty) {
         routes.add(TicketRoute(main, TicketType.kitchen, 'مطبخ', kitchenItems));
       }
-      if (barItems.isNotEmpty) routes.add(TicketRoute(main, TicketType.bar, 'بار', barItems));
+      if (barItems.isNotEmpty) {
+        routes.add(TicketRoute(main, TicketType.bar, 'بار', barItems));
+      }
 
     case PrintMode.threePrinters:
     case PrintMode.categoryBased:
       final kitchen = await printersDao.getByType(PrinterType.mainKitchen);
       final bar = await printersDao.getByType(PrinterType.mainBar);
       if (kitchenItems.isNotEmpty) {
-        routes.add(TicketRoute(kitchen, TicketType.kitchen, 'مطبخ', kitchenItems));
+        routes.add(
+          TicketRoute(kitchen, TicketType.kitchen, 'مطبخ', kitchenItems),
+        );
       }
-      if (barItems.isNotEmpty) routes.add(TicketRoute(bar, TicketType.bar, 'بار', barItems));
+      if (barItems.isNotEmpty) {
+        routes.add(TicketRoute(bar, TicketType.bar, 'بار', barItems));
+      }
       if (mode == PrintMode.categoryBased) {
         for (final printer in await printersDao.getAll()) {
-          if (printer.type != PrinterType.category || !printer.isActive) continue;
-          final cats = (await printersDao.categoriesForPrinter(printer.id)).toSet();
-          final subset = items.where((i) => cats.contains(i.categoryId)).toList();
+          if (printer.type != PrinterType.category || !printer.isActive) {
+            continue;
+          }
+          final cats = (await printersDao.categoriesForPrinter(
+            printer.id,
+          )).toSet();
+          final subset = items
+              .where((i) => cats.contains(i.categoryId))
+              .toList();
           if (subset.isNotEmpty) {
-            routes.add(TicketRoute(printer, TicketType.category, printer.name, subset));
+            routes.add(
+              TicketRoute(printer, TicketType.category, printer.name, subset),
+            );
           }
         }
       }
@@ -96,7 +114,10 @@ Future<List<TicketRoute>> routeKitchenItems({
 
 /// Mode 1's single printer: the customer printer, else the main kitchen one.
 Future<Printer?> resolveMainPrinter(PrintersDao dao) async =>
-    await dao.getByType(PrinterType.customer) ?? await dao.getByType(PrinterType.mainKitchen);
+    await dao.getByType(PrinterType.customer) ??
+    await dao.getByType(PrinterType.mainKitchen);
 
 Future<Printer?> resolveReceiptPrinter(PrintMode mode, PrintersDao dao) =>
-    mode == PrintMode.mainPrinter ? resolveMainPrinter(dao) : dao.getByType(PrinterType.customer);
+    mode == PrintMode.mainPrinter
+    ? resolveMainPrinter(dao)
+    : dao.getByType(PrinterType.customer);

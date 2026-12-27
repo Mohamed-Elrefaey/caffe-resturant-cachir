@@ -81,17 +81,25 @@ class _ShiftWatcherState extends ConsumerState<ShiftWatcher> {
         _warnedShiftId != shift.id) {
       _warnedShiftId = shift.id;
       final minutes = (remaining.inSeconds / 60).ceil();
-      showToast(ctx, 'تنبيه: ${shift.scheduleName.isEmpty ? 'الوردية' : shift.scheduleName} '
-            'تنتهي بعد $minutes دقيقة',
-          kind: ToastKind.warning,
-          duration: const Duration(seconds: 10),
-          overlayState: nav.overlay);
+      showToast(
+        ctx,
+        'تنبيه: ${shift.scheduleName.isEmpty ? 'الوردية' : shift.scheduleName} '
+        'تنتهي بعد $minutes دقيقة',
+        kind: ToastKind.warning,
+        duration: const Duration(seconds: 10),
+        overlayState: nav.overlay,
+      );
     }
 
-    if (!_closeOpen && isShiftOverdue(shift, now, ref.read(shiftSnoozeProvider))) {
+    if (!_closeOpen &&
+        isShiftOverdue(shift, now, ref.read(shiftSnoozeProvider))) {
       _closeOpen = true;
       nav
-          .push(MaterialPageRoute(builder: (_) => const ShiftCloseScreen(dueByTime: true)))
+          .push(
+            MaterialPageRoute(
+              builder: (_) => const ShiftCloseScreen(dueByTime: true),
+            ),
+          )
           .whenComplete(() => _closeOpen = false);
     }
   }

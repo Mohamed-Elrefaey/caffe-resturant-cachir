@@ -17,9 +17,17 @@ class ThermalFonts {
 
   /// Static Regular/Bold instances of Noto Sans Arabic (covers Arabic + Latin).
   static Future<ThermalFonts> load() async => _cached ??= ThermalFonts(
-        pw.Font.ttf(await rootBundle.load('assets/fonts/print/NotoSansArabic-Regular-static.ttf')),
-        pw.Font.ttf(await rootBundle.load('assets/fonts/print/NotoSansArabic-Bold-static.ttf')),
-      );
+    pw.Font.ttf(
+      await rootBundle.load(
+        'assets/fonts/print/NotoSansArabic-Regular-static.ttf',
+      ),
+    ),
+    pw.Font.ttf(
+      await rootBundle.load(
+        'assets/fonts/print/NotoSansArabic-Bold-static.ttf',
+      ),
+    ),
+  );
 }
 
 class ReceiptLabels {
@@ -87,7 +95,8 @@ class ReceiptLabels {
   // Footer
   String get thanks => _('شكرًا لكم', 'THANK YOU');
   String get thankVisit => _('شكرًا لزيارتكم', 'THANK YOU FOR VISITING');
-  String get seeYouAgain => _('نتمنى رؤيتكم مرة أخرى', 'WE HOPE TO SEE YOU AGAIN');
+  String get seeYouAgain =>
+      _('نتمنى رؤيتكم مرة أخرى', 'WE HOPE TO SEE YOU AGAIN');
 
   // Shift report
   String get shiftInfo => _('معلومات الوردية', 'SHIFT');
@@ -123,17 +132,17 @@ class ReceiptLabels {
   String orderNo(int n) => '#$n';
 
   String orderType(OrderType t) => switch (t) {
-        OrderType.dineIn => dineIn,
-        OrderType.takeaway => takeaway,
-        OrderType.delivery => delivery,
-      };
+    OrderType.dineIn => dineIn,
+    OrderType.takeaway => takeaway,
+    OrderType.delivery => delivery,
+  };
 
   String method(PaymentMethod? m) => switch (m) {
-        PaymentMethod.cash => cash,
-        PaymentMethod.card => card,
-        PaymentMethod.split => _('نقدي + بطاقة', 'CASH + CARD'),
-        null => '-',
-      };
+    PaymentMethod.cash => cash,
+    PaymentMethod.card => card,
+    PaymentMethod.split => _('نقدي + بطاقة', 'CASH + CARD'),
+    null => '-',
+  };
 }
 
 final _arabic = RegExp(r'[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]');
@@ -181,49 +190,51 @@ class ThermalReceiptRenderer {
   // ── Templates ────────────────────────────────────────────────────────────
 
   Future<pw.Document> renderCustomerReceipt(ReceiptData d) => _page([
-        ...renderRestaurantHeader(customer: true),
-        if (d.isReprint) renderReprintMark(),
-        renderTitle(labels.customerReceipt),
-        renderInfoGrid([
-          (labels.orderNumber, labels.orderNo(d.orderNumber)),
-          (labels.type, labels.orderType(d.orderType)),
-          if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
-            (labels.table, _tableText(d.tableName)),
-          (labels.date, _date(d.dateTime)),
-          (labels.time, _time(d.dateTime)),
-          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
-        ]),
-        renderSeparator(),
-        ...renderReceiptItems(d.lines),
-        renderSeparator(),
-        ...renderTotals(d),
-        renderSeparator(),
-        ...renderPayment(d),
-        ...renderFooter(customer: true),
-      ]);
+    ...renderRestaurantHeader(customer: true),
+    if (d.isReprint) renderReprintMark(),
+    renderTitle(labels.customerReceipt),
+    renderInfoGrid([
+      (labels.orderNumber, labels.orderNo(d.orderNumber)),
+      (labels.type, labels.orderType(d.orderType)),
+      if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
+        (labels.table, _tableText(d.tableName)),
+      (labels.date, _date(d.dateTime)),
+      (labels.time, _time(d.dateTime)),
+      if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+    ]),
+    renderSeparator(),
+    ...renderReceiptItems(d.lines),
+    renderSeparator(),
+    ...renderTotals(d),
+    renderSeparator(),
+    ...renderPayment(d),
+    ...renderFooter(customer: true),
+  ]);
 
   Future<pw.Document> renderDeliveryReceipt(ReceiptData d) => _page([
-        ...renderRestaurantHeader(customer: true),
-        if (d.isReprint) renderReprintMark(),
-        renderTitle(labels.deliveryReceipt),
-        renderInfoGrid([
-          (labels.orderNumber, labels.orderNo(d.orderNumber)),
-          (labels.type, labels.delivery),
-          (labels.date, _date(d.dateTime)),
-          (labels.time, _time(d.dateTime)),
-          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
-        ]),
-        ...renderDeliveryInfo(d.delivery ?? const DeliveryInfo()),
-        ...renderReceiptItems(d.lines),
-        renderSeparator(),
-        ...renderTotals(d),
-        renderSeparator(),
-        if (d.isPaid) ...renderPayment(d) else ...[
-          _banner(labels.unpaid, size: 14),
-          _kv(labels.collection, labels.onDelivery, bold: true),
-        ],
-        ...renderFooter(customer: true),
-      ]);
+    ...renderRestaurantHeader(customer: true),
+    if (d.isReprint) renderReprintMark(),
+    renderTitle(labels.deliveryReceipt),
+    renderInfoGrid([
+      (labels.orderNumber, labels.orderNo(d.orderNumber)),
+      (labels.type, labels.delivery),
+      (labels.date, _date(d.dateTime)),
+      (labels.time, _time(d.dateTime)),
+      if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+    ]),
+    ...renderDeliveryInfo(d.delivery ?? const DeliveryInfo()),
+    ...renderReceiptItems(d.lines),
+    renderSeparator(),
+    ...renderTotals(d),
+    renderSeparator(),
+    if (d.isPaid)
+      ...renderPayment(d)
+    else ...[
+      _banner(labels.unpaid, size: 14),
+      _kv(labels.collection, labels.onDelivery, bold: true),
+    ],
+    ...renderFooter(customer: true),
+  ]);
 
   /// End-of-shift count (جرد) on the cashier printer.
   Future<pw.Document> renderShiftReport(ShiftReportData r, {int? countedCash}) {
@@ -233,10 +244,17 @@ class ThermalReceiptRenderer {
       ...renderRestaurantHeader(customer: false),
       renderTitle(labels.shiftReport),
       renderSectionTitle(labels.shiftInfo, first: true),
-      if (r.shift.scheduleName.isNotEmpty) _kv(labels.shiftName, r.shift.scheduleName),
-      _kv(labels.start, '${_date(r.shift.startedAt)}  ${_time(r.shift.startedAt)}'),
+      if (r.shift.scheduleName.isNotEmpty)
+        _kv(labels.shiftName, r.shift.scheduleName),
+      _kv(
+        labels.start,
+        '${_date(r.shift.startedAt)}  ${_time(r.shift.startedAt)}',
+      ),
       _kv(labels.end, '${_date(r.until)}  ${_time(r.until)}'),
-      _kv(labels.cashier, r.shift.cashierName.isNotEmpty ? r.shift.cashierName : r.employeeName),
+      _kv(
+        labels.cashier,
+        r.shift.cashierName.isNotEmpty ? r.shift.cashierName : r.employeeName,
+      ),
 
       renderSectionTitle(labels.sales),
       _kv(labels.paidCount, '${t.paidOrders}'),
@@ -245,13 +263,18 @@ class ThermalReceiptRenderer {
       _kv(labels.totalSales, formatGrouped(t.totalSales), bold: true, size: 12),
       _kv(labels.discounts, formatGrouped(t.discounts)),
       _kv(labels.deliveryFees, formatGrouped(t.deliveryFees)),
-      if (t.serviceCharges > 0) _kv(labels.serviceCharge, formatGrouped(t.serviceCharges)),
+      if (t.serviceCharges > 0)
+        _kv(labels.serviceCharge, formatGrouped(t.serviceCharges)),
       _kv(labels.expenses, formatGrouped(t.expenses)),
 
       renderSectionTitle(labels.carriedOver),
       if (r.carriedOver.isEmpty) _text(labels.none, _s(9)),
       for (final o in r.carriedOver)
-        _kv('${labels.orderNo(o.orderNumber)} — ${o.label}', formatGrouped(o.amount), size: 9.5),
+        _kv(
+          '${labels.orderNo(o.orderNumber)} — ${o.label}',
+          formatGrouped(o.amount),
+          size: 9.5,
+        ),
       if (r.carriedOver.isNotEmpty)
         _kv(labels.carriedTotal, formatGrouped(r.carriedOverValue), bold: true),
 
@@ -261,13 +284,21 @@ class ThermalReceiptRenderer {
       else ...[
         _row3(labels.order, labels.payment, labels.amount, bold: true),
         for (final o in r.paid)
-          _row3(labels.orderNo(o.orderNumber), labels.method(o.method), formatGrouped(o.amount)),
+          _row3(
+            labels.orderNo(o.orderNumber),
+            labels.method(o.method),
+            formatGrouped(o.amount),
+          ),
       ],
 
       renderSectionTitle(labels.cancelledOrders),
       if (r.cancelled.isEmpty) _text(labels.none, _s(9)),
       for (final o in r.cancelled)
-        _kv('${labels.orderNo(o.orderNumber)} — ${o.label}', formatGrouped(o.amount), size: 9.5),
+        _kv(
+          '${labels.orderNo(o.orderNumber)} — ${o.label}',
+          formatGrouped(o.amount),
+          size: 9.5,
+        ),
 
       renderSectionTitle(labels.itemsSold),
       if (r.itemsSold.isEmpty) _text(labels.none, _s(9)),
@@ -282,50 +313,69 @@ class ThermalReceiptRenderer {
       if (countedCash != null && diff != null) ...[
         _kv(labels.counted, formatGrouped(countedCash), bold: true),
         renderSeparator(solid: true),
-        _kv(diff == 0 ? labels.balanced : (diff < 0 ? labels.shortage : labels.surplus),
-            formatGrouped(diff.abs()),
-            bold: true, size: 13),
+        _kv(
+          diff == 0
+              ? labels.balanced
+              : (diff < 0 ? labels.shortage : labels.surplus),
+          formatGrouped(diff.abs()),
+          bold: true,
+          size: 13,
+        ),
       ],
       ...renderFooter(customer: false),
     ]);
   }
 
-  Future<pw.Document> renderKitchenTicket(TicketData d) => _station(d, labels.kitchenTicket);
+  Future<pw.Document> renderKitchenTicket(TicketData d) =>
+      _station(d, labels.kitchenTicket);
 
-  Future<pw.Document> renderBarTicket(TicketData d) => _station(d, labels.barTicket);
+  Future<pw.Document> renderBarTicket(TicketData d) =>
+      _station(d, labels.barTicket);
 
-  Future<pw.Document> renderCategoryTicket(TicketData d) => d.stationName.isEmpty
+  Future<pw.Document> renderCategoryTicket(TicketData d) =>
+      d.stationName.isEmpty
       ? _station(d, labels.kitchenTicket)
-      : _station(d, labels.categoryTicket, section: labels.section(d.stationName));
+      : _station(
+          d,
+          labels.categoryTicket,
+          section: labels.section(d.stationName),
+        );
 
   Future<pw.Document> renderTicket(TicketData d) => switch (d.kind) {
-        TicketKind.kitchen => renderKitchenTicket(d),
-        TicketKind.bar => renderBarTicket(d),
-        TicketKind.category => renderCategoryTicket(d),
-      };
+    TicketKind.kitchen => renderKitchenTicket(d),
+    TicketKind.bar => renderBarTicket(d),
+    TicketKind.category => renderCategoryTicket(d),
+  };
 
   /// Preparation ticket — never shows prices, totals or payment.
-  Future<pw.Document> _station(TicketData d, String title, {String? section}) => _page([
-        ...renderRestaurantHeader(customer: false),
-        if (d.isReprint) renderReprintMark(),
-        renderTitle(title),
-        if (section != null) _center(section, _fit(section, _s(18)), bold: true),
-        if (d.isAdditional)
-          _banner('${labels.additionalTicket} — ${labels.batch} ${d.batchNumber}', size: 12),
-        renderInfoGrid([
-          (labels.orderNumber, labels.orderNo(d.orderNumber)),
-          if (d.orderType != null) (labels.type, labels.orderType(d.orderType!)),
-          if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
-            (labels.table, _tableText(d.tableName)),
-          (labels.date, _date(d.dateTime)),
-          (labels.time, _time(d.dateTime)),
-          if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
-          (labels.batch, '${d.batchNumber}'),
-        ]),
-        renderSeparator(),
-        ...renderItems(d.lines),
-        ...renderFooter(customer: false),
-      ]);
+  Future<pw.Document> _station(
+    TicketData d,
+    String title, {
+    String? section,
+  }) => _page([
+    ...renderRestaurantHeader(customer: false),
+    if (d.isReprint) renderReprintMark(),
+    renderTitle(title),
+    if (section != null) _center(section, _fit(section, _s(18)), bold: true),
+    if (d.isAdditional)
+      _banner(
+        '${labels.additionalTicket} — ${labels.batch} ${d.batchNumber}',
+        size: 12,
+      ),
+    renderInfoGrid([
+      (labels.orderNumber, labels.orderNo(d.orderNumber)),
+      if (d.orderType != null) (labels.type, labels.orderType(d.orderType!)),
+      if (d.orderType == OrderType.dineIn && d.tableName.isNotEmpty)
+        (labels.table, _tableText(d.tableName)),
+      (labels.date, _date(d.dateTime)),
+      (labels.time, _time(d.dateTime)),
+      if (d.cashier.isNotEmpty) (labels.cashier, d.cashier),
+      (labels.batch, '${d.batchNumber}'),
+    ]),
+    renderSeparator(),
+    ...renderItems(d.lines),
+    ...renderFooter(customer: false),
+  ]);
 
   // ── Building blocks ──────────────────────────────────────────────────────
 
@@ -335,12 +385,14 @@ class ThermalReceiptRenderer {
   List<pw.Widget> renderRestaurantHeader({required bool customer}) {
     final r = restaurant;
     final small = _s(customer ? 8.5 : 7.5);
-    final showLogo = r.logoBytes != null &&
+    final showLogo =
+        r.logoBytes != null &&
         profile.supportsLogo &&
         (customer || profile.logoOnStationTickets);
     final contacts = [
       ...r.phones,
-      if (r.whatsapp.isNotEmpty && !r.phones.contains(r.whatsapp)) 'WhatsApp ${r.whatsapp}',
+      if (r.whatsapp.isNotEmpty && !r.phones.contains(r.whatsapp))
+        'WhatsApp ${r.whatsapp}',
     ];
     final social = [
       if (r.website.isNotEmpty) r.website,
@@ -349,11 +401,13 @@ class ThermalReceiptRenderer {
     ];
     return [
       if (showLogo) ?_logo(r.logoBytes!, compact: !customer),
-      if (r.name.isNotEmpty) _center(r.name, _s(customer ? 16 : 13), bold: true),
+      if (r.name.isNotEmpty)
+        _center(r.name, _s(customer ? 16 : 13), bold: true),
       for (final line in r.addressLines) _center(line, small),
       if (contacts.isNotEmpty) _center(contacts.join('  •  '), small),
       if (social.isNotEmpty) _center(social.join('  •  '), small),
-      if (r.taxNumber.isNotEmpty) _center('${labels.taxNo}: ${r.taxNumber}', small),
+      if (r.taxNumber.isNotEmpty)
+        _center('${labels.taxNo}: ${r.taxNumber}', small),
       if (r.commercialRegistration.isNotEmpty)
         _center('${labels.cr}: ${r.commercialRegistration}', small),
       renderSeparator(),
@@ -361,54 +415,64 @@ class ThermalReceiptRenderer {
   }
 
   /// Bold, larger-than-normal mark so staff instantly see it's not a new order.
-  pw.Widget renderReprintMark() => _banner(labels.reprint, size: 14, inverted: false);
+  pw.Widget renderReprintMark() =>
+      _banner(labels.reprint, size: 14, inverted: false);
 
   pw.Widget renderTitle(String title) => pw.Padding(
-        padding: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
-        child: _center(title, _fit(title, _s(15)), bold: true),
-      );
+    padding: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
+    child: _center(title, _fit(title, _s(15)), bold: true),
+  );
 
   pw.Widget renderSectionTitle(String title, {bool first = false}) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          if (!first) renderSeparator(solid: true),
-          pw.Padding(
-            padding: pw.EdgeInsets.only(bottom: 0.6 * _mm),
-            child: _text(title, _s(11), bold: true),
-          ),
-        ],
-      );
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      if (!first) renderSeparator(solid: true),
+      pw.Padding(
+        padding: pw.EdgeInsets.only(bottom: 0.6 * _mm),
+        child: _text(title, _s(11), bold: true),
+      ),
+    ],
+  );
 
   /// Order details as a two-column grid of "label: value" cells.
   pw.Widget renderInfoGrid(List<(String, String)> cells) {
     pw.Widget cell((String, String)? c) => pw.Expanded(
-          child: c == null
-              ? pw.SizedBox()
-              : pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  _text('${c.$1}:', _s(8.5), bold: true),
-                  pw.SizedBox(width: 1 * _mm),
-                  pw.Expanded(child: _text(c.$2, _s(9.5), bold: true)),
-                ]),
-        );
-    return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < cells.length; i += 2)
-        pw.Padding(
-          padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
-          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            cell(cells[i]),
-            pw.SizedBox(width: 2 * _mm),
-            cell(i + 1 < cells.length ? cells[i + 1] : null),
-          ]),
-        ),
-    ]);
+      child: c == null
+          ? pw.SizedBox()
+          : pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                _text('${c.$1}:', _s(8.5), bold: true),
+                pw.SizedBox(width: 1 * _mm),
+                pw.Expanded(child: _text(c.$2, _s(9.5), bold: true)),
+              ],
+            ),
+    );
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cells.length; i += 2)
+          pw.Padding(
+            padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                cell(cells[i]),
+                pw.SizedBox(width: 2 * _mm),
+                cell(i + 1 < cells.length ? cells[i + 1] : null),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   /// Note under an item: the label and the note text are separate lines so
   /// mixed Arabic/English notes never reorder when they wrap.
   List<pw.Widget> _noteLines(String note, double size) => [
-        _text('${labels.note}:', _s(size - 1), bold: true),
-        _text(note, _s(size), bold: true),
-      ];
+    _text('${labels.note}:', _s(size - 1), bold: true),
+    _text(note, _s(size), bold: true),
+  ];
 
   /// Bordered table. [widths] are in printer characters; null = takes the
   /// remaining width. Columns are listed start-to-end and mirrored for RTL.
@@ -416,9 +480,12 @@ class ThermalReceiptRenderer {
     final order = [for (var i = 0; i < widths.length; i++) i];
     final cols = _rtl ? order.reversed.toList() : order;
     pw.Widget cell(pw.Widget w) => pw.Padding(
-          padding: pw.EdgeInsets.symmetric(horizontal: 0.8 * _mm, vertical: 0.6 * _mm),
-          child: w,
-        );
+      padding: pw.EdgeInsets.symmetric(
+        horizontal: 0.8 * _mm,
+        vertical: 0.6 * _mm,
+      ),
+      child: w,
+    );
     return pw.Padding(
       padding: pw.EdgeInsets.symmetric(vertical: 1 * _mm),
       child: pw.Table(
@@ -433,7 +500,9 @@ class ThermalReceiptRenderer {
         children: [
           for (final (r, row) in rows.indexed)
             pw.TableRow(
-              decoration: r == 0 ? const pw.BoxDecoration(color: PdfColors.grey300) : null,
+              decoration: r == 0
+                  ? const pw.BoxDecoration(color: PdfColors.grey300)
+                  : null,
               children: [for (final i in cols) cell(row[i])],
             ),
         ],
@@ -445,12 +514,14 @@ class ThermalReceiptRenderer {
   /// options drop under the item name. Never shows prices.
   List<pw.Widget> renderItems(List<TicketLine> lines) {
     List<pw.Widget> mods(TicketLine l) => [
-          for (final m in l.modifiers)
-            _text(m.isExtra ? '+ ${m.name}' : m.name, _s(10.5), bold: true),
-          if (l.notes.isNotEmpty) ..._noteLines(l.notes, 10),
-        ];
-    pw.Widget col(List<pw.Widget> c) =>
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: c);
+      for (final m in l.modifiers)
+        _text(m.isExtra ? '+ ${m.name}' : m.name, _s(10.5), bold: true),
+      if (l.notes.isNotEmpty) ..._noteLines(l.notes, 10),
+    ];
+    pw.Widget col(List<pw.Widget> c) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: c,
+    );
     return [
       _grid(_wide ? [null, 7, 18] : [null, 6], [
         [
@@ -462,7 +533,12 @@ class ThermalReceiptRenderer {
           [
             col([_text(l.name, _s(13), bold: true), if (!_wide) ...mods(l)]),
             _num('${l.quantity}', 14, bold: true, center: true),
-            if (_wide) col(l.modifiers.isEmpty && l.notes.isEmpty ? [_text('-', _s(10))] : mods(l)),
+            if (_wide)
+              col(
+                l.modifiers.isEmpty && l.notes.isEmpty
+                    ? [_text('-', _s(10))]
+                    : mods(l),
+              ),
           ],
       ]),
     ];
@@ -482,16 +558,20 @@ class ThermalReceiptRenderer {
         ],
         for (final l in lines)
           [
-            pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-              _text(l.name, _s(size), bold: true),
-              for (final m in l.modifiers)
-                _text(
+            pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [
+                _text(l.name, _s(size), bold: true),
+                for (final m in l.modifiers)
+                  _text(
                     m.isExtra
                         ? '+ ${m.name}${m.extraPrice > 0 ? ' — ${formatAmount(m.extraPrice)}' : ''}'
                         : m.name,
-                    _s(size - 1)),
-              if (l.notes.isNotEmpty) ..._noteLines(l.notes, size - 1),
-            ]),
+                    _s(size - 1),
+                  ),
+                if (l.notes.isNotEmpty) ..._noteLines(l.notes, size - 1),
+              ],
+            ),
             _num('${l.quantity}', size, center: true),
             _num(formatAmount(l.unitPrice), size, center: true),
             _num(formatAmount(l.lineTotal), size, bold: true, center: true),
@@ -501,33 +581,49 @@ class ThermalReceiptRenderer {
   }
 
   List<pw.Widget> renderTotals(ReceiptData d) => [
-        _kv(labels.subtotal, formatAmount(d.subtotal)),
-        if (d.serviceCharge > 0) _kv(labels.serviceCharge, formatAmount(d.serviceCharge)),
-        if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
-        if (d.discount > 0)
-          _kv(d.subtotal > 0
-                ? '${labels.discount} (${_pct(d.discount * 10000 ~/ d.subtotal)})'
-                : labels.discount,
-            '-${formatAmount(d.discount)}'),
-        if (d.tax > 0) _kv(d.taxRate > 0 ? '${labels.tax} (${_pct(d.taxRate)})' : labels.tax, formatAmount(d.tax)),
-        renderSeparator(solid: true),
-        _kv(labels.total,
-            '${formatAmount(d.total)}${restaurant.currencySymbol.isEmpty ? '' : ' ${restaurant.currencySymbol}'}',
-            bold: true, size: 15),
-      ];
+    _kv(labels.subtotal, formatAmount(d.subtotal)),
+    if (d.serviceCharge > 0)
+      _kv(labels.serviceCharge, formatAmount(d.serviceCharge)),
+    if (d.deliveryFee > 0) _kv(labels.deliveryFee, formatAmount(d.deliveryFee)),
+    if (d.discount > 0)
+      _kv(
+        d.subtotal > 0
+            ? '${labels.discount} (${_pct(d.discount * 10000 ~/ d.subtotal)})'
+            : labels.discount,
+        '-${formatAmount(d.discount)}',
+      ),
+    if (d.tax > 0)
+      _kv(
+        d.taxRate > 0 ? '${labels.tax} (${_pct(d.taxRate)})' : labels.tax,
+        formatAmount(d.tax),
+      ),
+    renderSeparator(solid: true),
+    _kv(
+      labels.total,
+      '${formatAmount(d.total)}${restaurant.currencySymbol.isEmpty ? '' : ' ${restaurant.currencySymbol}'}',
+      bold: true,
+      size: 15,
+    ),
+  ];
 
   List<pw.Widget> renderPayment(ReceiptData d) => [
-        _kv(labels.paymentMethod, labels.method(d.paymentMethod), bold: true),
-        ...switch (d.paymentMethod) {
-          PaymentMethod.card => [_kv(labels.amount, formatAmount(d.cardReceived ?? d.total))],
-          PaymentMethod.split => [
-              _kv(labels.cash, formatAmount(d.cashReceived ?? 0)),
-              _kv(labels.card, formatAmount(d.cardReceived ?? 0)),
-            ],
-          _ => [if (d.cashReceived != null) _kv(labels.amountReceived, formatAmount(d.cashReceived!))],
-        },
-        if (d.change != null) _kv(labels.change, formatAmount(d.change!), bold: true),
-      ];
+    _kv(labels.paymentMethod, labels.method(d.paymentMethod), bold: true),
+    ...switch (d.paymentMethod) {
+      PaymentMethod.card => [
+        _kv(labels.amount, formatAmount(d.cardReceived ?? d.total)),
+      ],
+      PaymentMethod.split => [
+        _kv(labels.cash, formatAmount(d.cashReceived ?? 0)),
+        _kv(labels.card, formatAmount(d.cardReceived ?? 0)),
+      ],
+      _ => [
+        if (d.cashReceived != null)
+          _kv(labels.amountReceived, formatAmount(d.cashReceived!)),
+      ],
+    },
+    if (d.change != null)
+      _kv(labels.change, formatAmount(d.change!), bold: true),
+  ];
 
   /// Customer box of the delivery receipt; empty fields print nothing.
   List<pw.Widget> renderDeliveryInfo(DeliveryInfo i) {
@@ -546,18 +642,27 @@ class ThermalReceiptRenderer {
           border: pw.Border.all(width: 1, style: pw.BorderStyle.dashed),
           borderRadius: pw.BorderRadius.circular(1.5 * _mm),
         ),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-          _text(labels.customerInfo, _s(11), bold: true),
-          pw.SizedBox(height: 0.8 * _mm),
-          for (final (k, v) in fields)
-            pw.Padding(
-              padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
-              child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                pw.SizedBox(width: _cols(_wide ? 17 : 12), child: _text('$k:', _s(9), bold: true)),
-                pw.Expanded(child: _text(v.trim(), _s(10.5), bold: true)),
-              ]),
-            ),
-        ]),
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            _text(labels.customerInfo, _s(11), bold: true),
+            pw.SizedBox(height: 0.8 * _mm),
+            for (final (k, v) in fields)
+              pw.Padding(
+                padding: pw.EdgeInsets.symmetric(vertical: 0.4 * _mm),
+                child: pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.SizedBox(
+                      width: _cols(_wide ? 17 : 12),
+                      child: _text('$k:', _s(9), bold: true),
+                    ),
+                    pw.Expanded(child: _text(v.trim(), _s(10.5), bold: true)),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     ];
   }
@@ -570,7 +675,10 @@ class ThermalReceiptRenderer {
       pw.SizedBox(height: 1.5 * _mm),
       if (customer) ...[
         _center(labels.thankVisit, _s(13), bold: true),
-        _center(msg.isNotEmpty && msg != labels.thankVisit ? msg : labels.seeYouAgain, _s(9.5)),
+        _center(
+          msg.isNotEmpty && msg != labels.thankVisit ? msg : labels.seeYouAgain,
+          _s(9.5),
+        ),
       ] else
         _center('—— ${labels.thanks} ——', _s(10), bold: true),
       pw.SizedBox(height: 3 * _mm),
@@ -578,35 +686,52 @@ class ThermalReceiptRenderer {
   }
 
   pw.Widget renderSeparator({bool solid = false}) => pw.Divider(
-        height: 2.2 * _mm,
-        thickness: solid ? 1.2 : 0.8,
-        color: PdfColors.black,
-        borderStyle: solid ? pw.BorderStyle.solid : pw.BorderStyle.dashed,
-      );
+    height: 2.2 * _mm,
+    thickness: solid ? 1.2 : 0.8,
+    color: PdfColors.black,
+    borderStyle: solid ? pw.BorderStyle.solid : pw.BorderStyle.dashed,
+  );
 
   /// Three-column row (order | method | amount) for the shift report.
-  pw.Widget _row3(String a, String b, String c, {bool bold = false}) => pw.Padding(
+  pw.Widget _row3(String a, String b, String c, {bool bold = false}) =>
+      pw.Padding(
         padding: pw.EdgeInsets.symmetric(vertical: 0.3 * _mm),
-        child: pw.Row(children: [
-          pw.Expanded(child: _text(a, _s(9.5), bold: bold)),
-          pw.SizedBox(width: _cols(12), child: _text(b, _s(9.5), bold: bold, align: pw.TextAlign.center)),
-          pw.SizedBox(width: _cols(12), child: _num(c, 9.5, bold: bold)),
-        ]),
+        child: pw.Row(
+          children: [
+            pw.Expanded(child: _text(a, _s(9.5), bold: bold)),
+            pw.SizedBox(
+              width: _cols(12),
+              child: _text(b, _s(9.5), bold: bold, align: pw.TextAlign.center),
+            ),
+            pw.SizedBox(
+              width: _cols(12),
+              child: _num(c, 9.5, bold: bold),
+            ),
+          ],
+        ),
       );
 
   // ── Primitives ───────────────────────────────────────────────────────────
 
   Future<pw.Document> _page(List<pw.Widget> children) async {
     final doc = pw.Document();
-    doc.addPage(pw.Page(
-      pageFormat: PdfPageFormat(profile.paperWidthMm * PdfPageFormat.mm, double.infinity,
-          marginAll: profile.paper.marginMm * PdfPageFormat.mm),
-      theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.bold),
-      build: (_) => pw.Directionality(
-        textDirection: _rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: children),
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(
+          profile.paperWidthMm * PdfPageFormat.mm,
+          double.infinity,
+          marginAll: profile.paper.marginMm * PdfPageFormat.mm,
+        ),
+        theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.bold),
+        build: (_) => pw.Directionality(
+          textDirection: _rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
       ),
-    ));
+    );
     return doc;
   }
 
@@ -621,12 +746,16 @@ class ThermalReceiptRenderer {
     }
     final w = (image.width ?? 1).toDouble();
     final h = (image.height ?? 1).toDouble();
-    final maxW = profile.logoMaxWidthMm * PdfPageFormat.mm * (compact ? 0.7 : 1);
-    final maxH = profile.logoMaxHeightMm * PdfPageFormat.mm * (compact ? 0.6 : 1);
+    final maxW =
+        profile.logoMaxWidthMm * PdfPageFormat.mm * (compact ? 0.7 : 1);
+    final maxH =
+        profile.logoMaxHeightMm * PdfPageFormat.mm * (compact ? 0.6 : 1);
     final scale = [maxW / w, maxH / h].reduce((a, b) => a < b ? a : b);
     return pw.Padding(
       padding: pw.EdgeInsets.only(bottom: 1 * _mm),
-      child: pw.Center(child: pw.Image(image, width: w * scale, height: h * scale)),
+      child: pw.Center(
+        child: pw.Image(image, width: w * scale, height: h * scale),
+      ),
     );
   }
 
@@ -636,53 +765,82 @@ class ThermalReceiptRenderer {
   pw.TextAlign get _startAlign => _rtl ? pw.TextAlign.right : pw.TextAlign.left;
   pw.TextAlign get _endAlign => _rtl ? pw.TextAlign.left : pw.TextAlign.right;
 
-  pw.Widget _text(String s, double size,
-          {bool bold = false, pw.TextAlign? align, pw.TextDirection? dir, PdfColor? color}) =>
-      pw.Text(
-        s,
-        textDirection: dir ?? _dirOf(s),
-        textAlign: align ?? _startAlign,
-        softWrap: true,
-        style: pw.TextStyle(
-          fontSize: size,
-          font: bold ? fonts.bold : fonts.regular,
-          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-          color: color ?? PdfColors.black,
-          lineSpacing: 0.5,
-        ),
-      );
+  pw.Widget _text(
+    String s,
+    double size, {
+    bool bold = false,
+    pw.TextAlign? align,
+    pw.TextDirection? dir,
+    PdfColor? color,
+  }) => pw.Text(
+    s,
+    textDirection: dir ?? _dirOf(s),
+    textAlign: align ?? _startAlign,
+    softWrap: true,
+    style: pw.TextStyle(
+      fontSize: size,
+      font: bold ? fonts.bold : fonts.regular,
+      fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      color: color ?? PdfColors.black,
+      lineSpacing: 0.5,
+    ),
+  );
 
-  pw.Widget _num(String s, double size, {bool bold = false, bool center = false}) =>
-      _text(s, _s(size), bold: bold, align: center ? pw.TextAlign.center : _endAlign);
+  pw.Widget _num(
+    String s,
+    double size, {
+    bool bold = false,
+    bool center = false,
+  }) => _text(
+    s,
+    _s(size),
+    bold: bold,
+    align: center ? pw.TextAlign.center : _endAlign,
+  );
 
   pw.Widget _center(String s, double size, {bool bold = false}) =>
       _text(s, size, bold: bold, align: pw.TextAlign.center);
 
-  pw.Widget _kv(String k, String v, {bool bold = false, double size = 10}) => pw.Padding(
+  pw.Widget _kv(String k, String v, {bool bold = false, double size = 10}) =>
+      pw.Padding(
         padding: pw.EdgeInsets.symmetric(vertical: 0.3 * _mm),
-        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          _text(k, _s(size), bold: bold),
-          pw.SizedBox(width: 2 * _mm),
-          pw.Expanded(child: _text(v, _s(size), bold: bold, align: _endAlign)),
-        ]),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            _text(k, _s(size), bold: bold),
+            pw.SizedBox(width: 2 * _mm),
+            pw.Expanded(
+              child: _text(v, _s(size), bold: bold, align: _endAlign),
+            ),
+          ],
+        ),
       );
 
   /// High-contrast block: white on solid black, or a black outline box.
-  pw.Widget _banner(String s, {double size = 12, bool inverted = true}) => pw.Container(
+  pw.Widget _banner(String s, {double size = 12, bool inverted = true}) =>
+      pw.Container(
         margin: pw.EdgeInsets.symmetric(vertical: 0.8 * _mm),
-        padding: pw.EdgeInsets.symmetric(vertical: 0.8 * _mm, horizontal: 1 * _mm),
+        padding: pw.EdgeInsets.symmetric(
+          vertical: 0.8 * _mm,
+          horizontal: 1 * _mm,
+        ),
         decoration: inverted
             ? const pw.BoxDecoration(color: PdfColors.black)
             : pw.BoxDecoration(border: pw.Border.all(width: 1.2)),
-        child: _text(s, _s(size),
-            bold: true,
-            align: pw.TextAlign.center,
-            color: inverted ? PdfColors.white : PdfColors.black),
+        child: _text(
+          s,
+          _s(size),
+          bold: true,
+          align: pw.TextAlign.center,
+          color: inverted ? PdfColors.white : PdfColors.black,
+        ),
       );
 
   String _tableText(String table) {
     final lower = table.toLowerCase();
-    return lower.contains('table') || table.contains('طاولة') || table.contains('ترابيزة')
+    return lower.contains('table') ||
+            table.contains('طاولة') ||
+            table.contains('ترابيزة')
         ? table
         : '${labels.table}: $table';
   }

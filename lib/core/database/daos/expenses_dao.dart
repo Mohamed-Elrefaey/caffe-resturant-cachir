@@ -5,11 +5,14 @@ import '../tables.dart';
 part 'expenses_dao.g.dart';
 
 @DriftAccessor(tables: [Expenses])
-class ExpensesDao extends DatabaseAccessor<AppDatabase> with _$ExpensesDaoMixin {
+class ExpensesDao extends DatabaseAccessor<AppDatabase>
+    with _$ExpensesDaoMixin {
   ExpensesDao(super.db);
 
   Stream<List<Expense>> watchAll() {
-    return (select(expenses)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
+    return (select(
+      expenses,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
   }
 
   Stream<List<Expense>> watchByDateRange(DateTime start, DateTime end) {
@@ -26,7 +29,8 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase> with _$ExpensesDaoMixin 
         .get();
   }
 
-  Future<int> insertExpense(ExpensesCompanion entry) => into(expenses).insert(entry);
+  Future<int> insertExpense(ExpensesCompanion entry) =>
+      into(expenses).insert(entry);
 
   Future<int> deleteExpense(String id) =>
       (delete(expenses)..where((t) => t.id.equals(id))).go();

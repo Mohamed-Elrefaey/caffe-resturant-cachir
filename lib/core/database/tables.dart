@@ -16,6 +16,7 @@ class Categories extends Table {
   IntColumn get color => integer().withDefault(const Constant(0xFFC9A84C))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   IntColumn get displayOrder => integer().withDefault(const Constant(0))();
+
   /// Station: 'kitchen', 'bar', or 'general' (default).
   TextColumn get department =>
       textEnum<CategoryDepartment>().withDefault(const Constant('general'))();
@@ -28,30 +29,31 @@ class Categories extends Table {
 enum PrintMode {
   /// Mode 1: one printer handles customer receipt + kitchen + bar.
   mainPrinter,
+
   /// Mode 2: three printers — customer, main kitchen, main bar.
   threePrinters,
+
   /// Mode 3: unlimited category-based printers.
   categoryBased,
 }
 
 /// Type of a configured printer.
-enum PrinterType {
-  customer,
-  mainKitchen,
-  mainBar,
-  category,
-}
+enum PrinterType { customer, mainKitchen, mainBar, category }
 
 /// A printer entry configured by the admin.
 class Printers extends Table {
   TextColumn get id => text()();
+
   /// Display name chosen by the admin, e.g. "Pizza Printer".
   TextColumn get name => text()();
+
   /// Role of this printer in routing.
   TextColumn get type => textEnum<PrinterType>()();
+
   /// The OS-level printer name returned by Printing.listPrinters().
   TextColumn get systemName => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
   /// Thermal roll width in mm (58 or 80).
   IntColumn get paperWidth => integer().withDefault(const Constant(80))();
   IntColumn get displayOrder => integer().withDefault(const Constant(0))();
@@ -78,7 +80,8 @@ class Products extends Table {
   IntColumn get cost => integer().withDefault(const Constant(0))(); // piastres
   BlobColumn get imageBytes => blob().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
-  IntColumn get preparationTime => integer().withDefault(const Constant(0))(); // minutes
+  IntColumn get preparationTime =>
+      integer().withDefault(const Constant(0))(); // minutes
 
   @override
   Set<Column> get primaryKey => {id};
@@ -99,7 +102,8 @@ class Modifiers extends Table {
   TextColumn get id => text()();
   TextColumn get groupId => text().references(ModifierGroups, #id)();
   TextColumn get name => text()();
-  IntColumn get extraPrice => integer().withDefault(const Constant(0))(); // piastres
+  IntColumn get extraPrice =>
+      integer().withDefault(const Constant(0))(); // piastres
 
   @override
   Set<Column> get primaryKey => {id};
@@ -110,7 +114,8 @@ enum SectionType { indoor, outdoor, bar, terrace }
 class Sections extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  TextColumn get type => textEnum<SectionType>().withDefault(const Constant('indoor'))();
+  TextColumn get type =>
+      textEnum<SectionType>().withDefault(const Constant('indoor'))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 
   @override
@@ -166,8 +171,10 @@ class Shifts extends Table {
   IntColumn get totalSales => integer().withDefault(const Constant(0))();
   TextColumn get scheduleId => text().nullable()();
   TextColumn get scheduleName => text().withDefault(const Constant(''))();
+
   /// When the shift is due to end according to its schedule.
   DateTimeColumn get plannedEnd => dateTime().nullable()();
+
   /// Cashier name typed when opening the shift; printed on receipts.
   TextColumn get cashierName => text().withDefault(const Constant(''))();
 
@@ -188,13 +195,17 @@ class Orders extends Table {
   TextColumn get tableId => text().nullable().references(TablesTb, #id)();
   TextColumn get employeeId => text().references(Employees, #id)();
   TextColumn get type => textEnum<OrderType>()();
-  TextColumn get status => textEnum<OrderStatus>().withDefault(const Constant('open'))();
+  TextColumn get status =>
+      textEnum<OrderStatus>().withDefault(const Constant('open'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get paidAt => dateTime().nullable()();
   IntColumn get totalAmount => integer().withDefault(const Constant(0))();
   IntColumn get discount => integer().withDefault(const Constant(0))();
-  TextColumn get discountType => textEnum<DiscountType>().withDefault(const Constant('fixed'))();
-  IntColumn get tax => integer().withDefault(const Constant(0))(); // stored as basis points *100 (e.g. 1400 = 14.00%)
+  TextColumn get discountType =>
+      textEnum<DiscountType>().withDefault(const Constant('fixed'))();
+  IntColumn get tax => integer().withDefault(
+    const Constant(0),
+  )(); // stored as basis points *100 (e.g. 1400 = 14.00%)
   TextColumn get paymentMethod => textEnum<PaymentMethod>().nullable()();
   TextColumn get customerName => text().withDefault(const Constant(''))();
   TextColumn get customerPhone => text().withDefault(const Constant(''))();
@@ -203,8 +214,10 @@ class Orders extends Table {
   IntColumn get orderNumber => integer().withDefault(const Constant(0))();
   IntColumn get cashReceived => integer().nullable()();
   IntColumn get cardReceived => integer().nullable()();
-  IntColumn get deliveryFee => integer().withDefault(const Constant(0))(); // piastres
-  IntColumn get serviceCharge => integer().withDefault(const Constant(0))(); // piastres, dine-in only
+  IntColumn get deliveryFee =>
+      integer().withDefault(const Constant(0))(); // piastres
+  IntColumn get serviceCharge =>
+      integer().withDefault(const Constant(0))(); // piastres, dine-in only
   TextColumn get customerId => text().nullable()();
 
   @override
@@ -221,8 +234,10 @@ class OrderItems extends Table {
   IntColumn get price => integer()(); // unit price at time of order, piastres
   IntColumn get quantity => integer().withDefault(const Constant(1))();
   TextColumn get notes => text().withDefault(const Constant(''))();
-  TextColumn get status => textEnum<OrderItemStatus>().withDefault(const Constant('pending'))();
-  BoolColumn get sentToKitchen => boolean().withDefault(const Constant(false))();
+  TextColumn get status =>
+      textEnum<OrderItemStatus>().withDefault(const Constant('pending'))();
+  BoolColumn get sentToKitchen =>
+      boolean().withDefault(const Constant(false))();
   IntColumn get sentQuantity => integer().withDefault(const Constant(0))();
 
   @override
@@ -294,7 +309,8 @@ class PrintJobs extends Table {
   TextColumn get department => text().withDefault(const Constant(''))();
   TextColumn get payload => text().withDefault(const Constant(''))();
   IntColumn get copies => integer().withDefault(const Constant(1))();
-  TextColumn get status => textEnum<PrintJobStatus>().withDefault(const Constant('pending'))();
+  TextColumn get status =>
+      textEnum<PrintJobStatus>().withDefault(const Constant('pending'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get printedAt => dateTime().nullable()();
   TextColumn get error => text().withDefault(const Constant(''))();
@@ -337,7 +353,8 @@ class Reservations extends Table {
   IntColumn get partySize => integer().withDefault(const Constant(2))();
   DateTimeColumn get reservedAt => dateTime()();
   TextColumn get notes => text().withDefault(const Constant(''))();
-  TextColumn get status => textEnum<ReservationStatus>().withDefault(const Constant('upcoming'))();
+  TextColumn get status =>
+      textEnum<ReservationStatus>().withDefault(const Constant('upcoming'))();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -79,129 +79,144 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _seed(this);
-          await _seedShiftSchedules(this);
-        },
-        beforeOpen: (details) async {
-          for (final sql in _indexes) {
-            await customStatement(sql);
-          }
-          if (!details.wasCreated) await printJobsDao.recoverStuckJobs();
-        },
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(orders, orders.customerAddress);
-          }
-          if (from < 3) {
-            await m.addColumn(categories, categories.department);
-            await m.createTable(printers);
-            await m.createTable(printerCategories);
-          }
-          if (from < 4) {
-            await m.addColumn(orderItems, orderItems.sentQuantity);
-            await customStatement(
-                'UPDATE order_items SET sent_quantity = quantity WHERE sent_to_kitchen = 1');
-            await m.createTable(orderBatches);
-            await m.createTable(orderBatchItems);
-            await m.createTable(printJobs);
-            await m.createTable(auditLogs);
-          }
-          if (from < 5) {
-            // From < 3 the printers table was just created with this column.
-            if (from >= 3) await m.addColumn(printers, printers.paperWidth);
-            await m.addColumn(orderItemModifiers, orderItemModifiers.kind);
-          }
-          if (from < 6) {
-            await m.addColumn(orders, orders.deliveryFee);
-            await m.addColumn(orders, orders.customerId);
-            await m.createTable(customers);
-            await m.createTable(customerPhones);
-            await m.createTable(customerAddresses);
-            await _backfillCustomers(this);
-          }
-          if (from < 7) {
-            await m.createTable(shiftSchedules);
-            await m.addColumn(shifts, shifts.scheduleId);
-            await m.addColumn(shifts, shifts.scheduleName);
-            await m.addColumn(shifts, shifts.plannedEnd);
-            await _seedShiftSchedules(this);
-          }
-          if (from < 8) {
-            // ALTER TABLE orders ADD COLUMN service_charge INTEGER NOT NULL DEFAULT 0
-            await m.addColumn(orders, orders.serviceCharge);
-          }
-          if (from < 9) {
-            // Older steps may have created the shifts table already at the
-            // current shape, so only add the column when it is missing.
-            final cols = await customSelect('PRAGMA table_info(shifts)').get();
-            if (!cols.any((c) => c.read<String>('name') == 'cashier_name')) {
-              await m.addColumn(shifts, shifts.cashierName);
-            }
-          }
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _seed(this);
+      await _seedShiftSchedules(this);
+    },
+    beforeOpen: (details) async {
+      for (final sql in _indexes) {
+        await customStatement(sql);
+      }
+      if (!details.wasCreated) await printJobsDao.recoverStuckJobs();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(orders, orders.customerAddress);
+      }
+      if (from < 3) {
+        await m.addColumn(categories, categories.department);
+        await m.createTable(printers);
+        await m.createTable(printerCategories);
+      }
+      if (from < 4) {
+        await m.addColumn(orderItems, orderItems.sentQuantity);
+        await customStatement(
+          'UPDATE order_items SET sent_quantity = quantity WHERE sent_to_kitchen = 1',
+        );
+        await m.createTable(orderBatches);
+        await m.createTable(orderBatchItems);
+        await m.createTable(printJobs);
+        await m.createTable(auditLogs);
+      }
+      if (from < 5) {
+        // From < 3 the printers table was just created with this column.
+        if (from >= 3) await m.addColumn(printers, printers.paperWidth);
+        await m.addColumn(orderItemModifiers, orderItemModifiers.kind);
+      }
+      if (from < 6) {
+        await m.addColumn(orders, orders.deliveryFee);
+        await m.addColumn(orders, orders.customerId);
+        await m.createTable(customers);
+        await m.createTable(customerPhones);
+        await m.createTable(customerAddresses);
+        await _backfillCustomers(this);
+      }
+      if (from < 7) {
+        await m.createTable(shiftSchedules);
+        await m.addColumn(shifts, shifts.scheduleId);
+        await m.addColumn(shifts, shifts.scheduleName);
+        await m.addColumn(shifts, shifts.plannedEnd);
+        await _seedShiftSchedules(this);
+      }
+      if (from < 8) {
+        // ALTER TABLE orders ADD COLUMN service_charge INTEGER NOT NULL DEFAULT 0
+        await m.addColumn(orders, orders.serviceCharge);
+      }
+      if (from < 9) {
+        // Older steps may have created the shifts table already at the
+        // current shape, so only add the column when it is missing.
+        final cols = await customSelect('PRAGMA table_info(shifts)').get();
+        if (!cols.any((c) => c.read<String>('name') == 'cashier_name')) {
+          await m.addColumn(shifts, shifts.cashierName);
+        }
+      }
+    },
+  );
 }
 
 Future<void> _seed(AppDatabase db) async {
   // Sections
   final indoorId = _uuid.v4();
   final terraceId = _uuid.v4();
-  await db.sectionsTablesDao.insertSection(SectionsCompanion.insert(
-    id: indoorId,
-    name: 'صالة داخلية',
-    type: const Value(SectionType.indoor),
-  ));
-  await db.sectionsTablesDao.insertSection(SectionsCompanion.insert(
-    id: terraceId,
-    name: 'تراس',
-    type: const Value(SectionType.terrace),
-  ));
+  await db.sectionsTablesDao.insertSection(
+    SectionsCompanion.insert(
+      id: indoorId,
+      name: 'صالة داخلية',
+      type: const Value(SectionType.indoor),
+    ),
+  );
+  await db.sectionsTablesDao.insertSection(
+    SectionsCompanion.insert(
+      id: terraceId,
+      name: 'تراس',
+      type: const Value(SectionType.terrace),
+    ),
+  );
 
   // Tables: 5 indoor, 3 terrace
   for (var i = 1; i <= 5; i++) {
-    await db.sectionsTablesDao.insertTable(TablesTbCompanion.insert(
-      id: _uuid.v4(),
-      sectionId: indoorId,
-      name: 'طاولة $i',
-      capacity: const Value(4),
-    ));
+    await db.sectionsTablesDao.insertTable(
+      TablesTbCompanion.insert(
+        id: _uuid.v4(),
+        sectionId: indoorId,
+        name: 'طاولة $i',
+        capacity: const Value(4),
+      ),
+    );
   }
   for (var i = 1; i <= 3; i++) {
-    await db.sectionsTablesDao.insertTable(TablesTbCompanion.insert(
-      id: _uuid.v4(),
-      sectionId: terraceId,
-      name: 'تراس $i',
-      capacity: const Value(4),
-    ));
+    await db.sectionsTablesDao.insertTable(
+      TablesTbCompanion.insert(
+        id: _uuid.v4(),
+        sectionId: terraceId,
+        name: 'تراس $i',
+        capacity: const Value(4),
+      ),
+    );
   }
 
   // Categories
   final drinksId = _uuid.v4();
   final foodId = _uuid.v4();
   final dessertsId = _uuid.v4();
-  await db.categoriesDao.insertCategory(CategoriesCompanion.insert(
-    id: drinksId,
-    name: 'مشروبات',
-    icon: const Value('☕'),
-    color: const Value(0xFFC9A84C),
-    displayOrder: const Value(0),
-  ));
-  await db.categoriesDao.insertCategory(CategoriesCompanion.insert(
-    id: foodId,
-    name: 'أكل',
-    icon: const Value('🍔'),
-    color: const Value(0xFFE0B03F),
-    displayOrder: const Value(1),
-  ));
-  await db.categoriesDao.insertCategory(CategoriesCompanion.insert(
-    id: dessertsId,
-    name: 'حلويات',
-    icon: const Value('🍰'),
-    color: const Value(0xFFE0554E),
-    displayOrder: const Value(2),
-  ));
+  await db.categoriesDao.insertCategory(
+    CategoriesCompanion.insert(
+      id: drinksId,
+      name: 'مشروبات',
+      icon: const Value('☕'),
+      color: const Value(0xFFC9A84C),
+      displayOrder: const Value(0),
+    ),
+  );
+  await db.categoriesDao.insertCategory(
+    CategoriesCompanion.insert(
+      id: foodId,
+      name: 'أكل',
+      icon: const Value('🍔'),
+      color: const Value(0xFFE0B03F),
+      displayOrder: const Value(1),
+    ),
+  );
+  await db.categoriesDao.insertCategory(
+    CategoriesCompanion.insert(
+      id: dessertsId,
+      name: 'حلويات',
+      icon: const Value('🍰'),
+      color: const Value(0xFFE0554E),
+      displayOrder: const Value(2),
+    ),
+  );
 
   // Products (12) with prices in piastres (1 EGP = 100 piastres)
   final products = <(String, String, int, int, int)>[
@@ -225,75 +240,93 @@ Future<void> _seed(AppDatabase db) async {
     if (name == 'قهوة تركي' || name == 'كابتشينو' || name == 'لاتيه') {
       coffeeIds.add(id);
     }
-    await db.productsDao.insertProduct(ProductsCompanion.insert(
-      id: id,
-      categoryId: catId,
-      name: name,
-      price: price,
-      cost: Value(cost),
-      preparationTime: Value(prep),
-    ));
+    await db.productsDao.insertProduct(
+      ProductsCompanion.insert(
+        id: id,
+        categoryId: catId,
+        name: name,
+        price: price,
+        cost: Value(cost),
+        preparationTime: Value(prep),
+      ),
+    );
   }
 
   // Sample modifiers: "Size" group for the first coffee product
   if (coffeeIds.isNotEmpty) {
     final groupId = _uuid.v4();
-    await db.productsDao.insertModifierGroup(ModifierGroupsCompanion.insert(
-      id: groupId,
-      productId: coffeeIds.first,
-      name: 'الحجم',
-      isRequired: const Value(true),
-      maxSelections: const Value(1),
-    ));
-    await db.productsDao.insertModifier(ModifiersCompanion.insert(
-      id: _uuid.v4(),
-      groupId: groupId,
-      name: 'صغير',
-      extraPrice: const Value(0),
-    ));
-    await db.productsDao.insertModifier(ModifiersCompanion.insert(
-      id: _uuid.v4(),
-      groupId: groupId,
-      name: 'وسط',
-      extraPrice: const Value(500),
-    ));
-    await db.productsDao.insertModifier(ModifiersCompanion.insert(
-      id: _uuid.v4(),
-      groupId: groupId,
-      name: 'كبير',
-      extraPrice: const Value(1000),
-    ));
+    await db.productsDao.insertModifierGroup(
+      ModifierGroupsCompanion.insert(
+        id: groupId,
+        productId: coffeeIds.first,
+        name: 'الحجم',
+        isRequired: const Value(true),
+        maxSelections: const Value(1),
+      ),
+    );
+    await db.productsDao.insertModifier(
+      ModifiersCompanion.insert(
+        id: _uuid.v4(),
+        groupId: groupId,
+        name: 'صغير',
+        extraPrice: const Value(0),
+      ),
+    );
+    await db.productsDao.insertModifier(
+      ModifiersCompanion.insert(
+        id: _uuid.v4(),
+        groupId: groupId,
+        name: 'وسط',
+        extraPrice: const Value(500),
+      ),
+    );
+    await db.productsDao.insertModifier(
+      ModifiersCompanion.insert(
+        id: _uuid.v4(),
+        groupId: groupId,
+        name: 'كبير',
+        extraPrice: const Value(1000),
+      ),
+    );
   }
 
   // Employees
-  await db.employeesDao.insertEmployee(EmployeesCompanion.insert(
-    id: _uuid.v4(),
-    name: 'المدير',
-    pin: '0000',
-    role: EmployeeRole.admin,
-  ));
-  await db.employeesDao.insertEmployee(EmployeesCompanion.insert(
-    id: _uuid.v4(),
-    name: 'الكاشير',
-    pin: '1234',
-    role: EmployeeRole.cashier,
-  ));
-  await db.employeesDao.insertEmployee(EmployeesCompanion.insert(
-    id: _uuid.v4(),
-    name: 'الجرسون',
-    pin: '5678',
-    role: EmployeeRole.waiter,
-  ));
+  await db.employeesDao.insertEmployee(
+    EmployeesCompanion.insert(
+      id: _uuid.v4(),
+      name: 'المدير',
+      pin: '0000',
+      role: EmployeeRole.admin,
+    ),
+  );
+  await db.employeesDao.insertEmployee(
+    EmployeesCompanion.insert(
+      id: _uuid.v4(),
+      name: 'الكاشير',
+      pin: '1234',
+      role: EmployeeRole.cashier,
+    ),
+  );
+  await db.employeesDao.insertEmployee(
+    EmployeesCompanion.insert(
+      id: _uuid.v4(),
+      name: 'الجرسون',
+      pin: '5678',
+      role: EmployeeRole.waiter,
+    ),
+  );
 }
 
 /// Turns past orders that carry a phone number into customers: one customer
 /// per phone (latest name wins), every distinct address remembered, and the
 /// orders linked. Order rows themselves are not otherwise changed.
 Future<void> _backfillCustomers(AppDatabase db) async {
-  final rows = await db.customSelect(
-    "SELECT id, customer_name, customer_phone, customer_address FROM orders "
-    "WHERE TRIM(customer_phone) != '' ORDER BY created_at, rowid",
-  ).get();
+  final rows = await db
+      .customSelect(
+        "SELECT id, customer_name, customer_phone, customer_address FROM orders "
+        "WHERE TRIM(customer_phone) != '' ORDER BY created_at, rowid",
+      )
+      .get();
   final idByPhone = <String, String>{};
   for (final r in rows) {
     final phone = normalizePhone(r.read<String>('customer_phone'));
@@ -308,8 +341,10 @@ Future<void> _backfillCustomers(AppDatabase db) async {
       await db.customersDao.updateCustomer(id, name: name);
     }
     await db.customersDao.addAddress(id, r.read<String>('customer_address'));
-    await db.customStatement(
-        'UPDATE orders SET customer_id = ? WHERE id = ?', [id, r.read<String>('id')]);
+    await db.customStatement('UPDATE orders SET customer_id = ? WHERE id = ?', [
+      id,
+      r.read<String>('id'),
+    ]);
   }
 }
 
@@ -321,12 +356,14 @@ Future<void> _seedShiftSchedules(AppDatabase db) async {
     (1, 'الوردية المسائية', 16 * 60, 0),
     (2, 'الوردية الليلية', 0, 8 * 60),
   ]) {
-    await db.employeesDao.saveSchedule(ShiftSchedulesCompanion.insert(
-      id: _uuid.v4(),
-      name: name,
-      startMinute: start,
-      endMinute: end,
-      displayOrder: Value(i),
-    ));
+    await db.employeesDao.saveSchedule(
+      ShiftSchedulesCompanion.insert(
+        id: _uuid.v4(),
+        name: name,
+        startMinute: start,
+        endMinute: end,
+        displayOrder: Value(i),
+      ),
+    );
   }
 }

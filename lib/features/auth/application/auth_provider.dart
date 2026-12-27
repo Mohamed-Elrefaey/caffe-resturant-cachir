@@ -30,13 +30,20 @@ class AuthNotifier extends Notifier<AuthState> {
         : await _dao.firstCashierOrAny();
     if (employee == null) return;
     if (state.employee != null) return; // someone logged in meanwhile
-    state = AuthState(employee: employee, shift: open?.employeeId == employee.id ? open : null);
+    state = AuthState(
+      employee: employee,
+      shift: open?.employeeId == employee.id ? open : null,
+    );
   }
 
   Future<bool> loginWithPin(String pin) async {
     final employee = await _dao.getByPin(pin);
     if (employee == null) {
-      state = state.copyWith(error: 'الرقم السري خاطئ', clearEmployee: true, clearShift: true);
+      state = state.copyWith(
+        error: 'الرقم السري خاطئ',
+        clearEmployee: true,
+        clearShift: true,
+      );
       return false;
     }
     // One branch, one drawer: join the open shift even if a colleague opened it.
@@ -46,22 +53,29 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  Future<void> startShift(int openingCashPiastres,
-      {ShiftSchedule? schedule, String cashierName = ''}) async {
+  Future<void> startShift(
+    int openingCashPiastres, {
+    ShiftSchedule? schedule,
+    String cashierName = '',
+  }) async {
     final employee = state.employee;
     if (employee == null) return;
     final id = _uuid.v4();
     final now = ref.read(clockProvider)();
-    await _dao.startShift(ShiftsCompanion.insert(
-      id: id,
-      employeeId: employee.id,
-      startedAt: now.toUtc(),
-      openingCash: Value(openingCashPiastres),
-      scheduleId: Value(schedule?.id),
-      scheduleName: Value(schedule?.name ?? ''),
-      plannedEnd: Value(schedule == null ? null : plannedEndFor(schedule, now).toUtc()),
-      cashierName: Value(cashierName.trim()),
-    ));
+    await _dao.startShift(
+      ShiftsCompanion.insert(
+        id: id,
+        employeeId: employee.id,
+        startedAt: now.toUtc(),
+        openingCash: Value(openingCashPiastres),
+        scheduleId: Value(schedule?.id),
+        scheduleName: Value(schedule?.name ?? ''),
+        plannedEnd: Value(
+          schedule == null ? null : plannedEndFor(schedule, now).toUtc(),
+        ),
+        cashierName: Value(cashierName.trim()),
+      ),
+    );
     final shift = await _dao.getActiveShift(employee.id);
     state = state.copyWith(shift: shift);
   }
@@ -72,7 +86,9 @@ class AuthNotifier extends Notifier<AuthState> {
     final employee = state.employee;
     if (employee == null) return null;
     final shift = await _dao.getActiveShift(employee.id);
-    state = shift == null ? state.copyWith(clearShift: true) : state.copyWith(shift: shift);
+    state = shift == null
+        ? state.copyWith(clearShift: true)
+        : state.copyWith(shift: shift);
     return shift;
   }
 
@@ -81,15 +97,17 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> endShift(int closingCashPiastres) async {
     final shift = await currentShift();
     if (shift == null) return;
-    await _dao.endShift(ShiftsCompanion(
-      id: Value(shift.id),
-      employeeId: Value(shift.employeeId),
-      startedAt: Value(shift.startedAt),
-      endedAt: Value(DateTime.now().toUtc()),
-      openingCash: Value(shift.openingCash),
-      closingCash: Value(closingCashPiastres),
-      totalSales: Value(shift.totalSales),
-    ));
+    await _dao.endShift(
+      ShiftsCompanion(
+        id: Value(shift.id),
+        employeeId: Value(shift.employeeId),
+        startedAt: Value(shift.startedAt),
+        endedAt: Value(DateTime.now().toUtc()),
+        openingCash: Value(shift.openingCash),
+        closingCash: Value(closingCashPiastres),
+        totalSales: Value(shift.totalSales),
+      ),
+    );
     state = state.copyWith(clearShift: true);
   }
 

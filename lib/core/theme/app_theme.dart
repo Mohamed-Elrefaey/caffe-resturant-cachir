@@ -59,18 +59,24 @@ class AppTheme {
       canvasColor: scaffoldBg,
       cardColor: cardColor,
       fontFamily: _font,
-      textTheme: Typography.material2021(platform: TargetPlatform.windows)
-          .black
-          .apply(bodyColor: textColor, displayColor: textColor),
+      textTheme: Typography.material2021(
+        platform: TargetPlatform.windows,
+      ).black.apply(bodyColor: textColor, displayColor: textColor),
       listTileTheme: ListTileThemeData(
-        leadingAndTrailingTextStyle: TextStyle(fontFamily: _font, fontSize: 15, color: colorScheme.onSurface),
+        leadingAndTrailingTextStyle: TextStyle(
+          fontFamily: _font,
+          fontSize: 15,
+          color: colorScheme.onSurface,
+        ),
       ),
       cardTheme: CardThemeData(
         color: cardColor,
         surfaceTintColor: Colors.transparent,
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.25),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBg,
@@ -83,30 +89,45 @@ class AppTheme {
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
           // M3 default (onSurface @ 0.38) measured 2.9:1; keep disabled labels legible.
-          disabledBackgroundColor: colorScheme.onSurface.withValues(alpha: 0.12),
+          disabledBackgroundColor: colorScheme.onSurface.withValues(
+            alpha: 0.12,
+          ),
           disabledForegroundColor: colorScheme.onSurface.withValues(alpha: 0.6),
           minimumSize: const Size(64, minTapHeight),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w600, fontSize: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, minTapHeight),
           side: BorderSide(color: colorScheme.primary),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, minTapHeight),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? AppColors.charcoalLighter : AppColors.lightSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius),
           borderSide: BorderSide.none,
@@ -122,7 +143,9 @@ class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: (isDark ? AppColors.warmWhite : AppColors.lightText).withValues(alpha: 0.08),
+        color: (isDark ? AppColors.warmWhite : AppColors.lightText).withValues(
+          alpha: 0.08,
+        ),
         thickness: 1,
       ),
       chipTheme: ChipThemeData(
@@ -133,18 +156,25 @@ class AppTheme {
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: cardColor,
         selectedIconTheme: const IconThemeData(color: AppColors.gold),
-        selectedLabelTextStyle: const TextStyle(fontFamily: _font, color: AppColors.gold),
+        selectedLabelTextStyle: const TextStyle(
+          fontFamily: _font,
+          color: AppColors.gold,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: cardColor,
         contentTextStyle: TextStyle(fontFamily: _font, color: textColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: cardColor,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius + 4)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius + 4),
+        ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
