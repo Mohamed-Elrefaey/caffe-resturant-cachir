@@ -62,7 +62,7 @@ lib/
   core/        database, DAOs, theme, settings, keyboard navigation, money helpers
   features/    one folder per feature (auth, pos, tables, orders, kitchen, reports, ...)
   routing/     go_router routes and role guards
-installer/     Inno Setup script and a built setup file
+installer/     Inno Setup script and user manual (the built setup file is not tracked)
 test/          widget and data tests
 ```
 
@@ -84,7 +84,7 @@ flutter build windows --release
 
 Copy the whole `build\windows\x64\runner\Release` folder, not only the exe, because the app needs the DLLs next to it.
 
-An Inno Setup script is in `installer/cafe_pos_installer.iss`, and a built `CaffeResturant-Setup.exe` plus a user manual PDF sit in `installer/output/`.
+An Inno Setup script is in `installer/cafe_pos_installer.iss`. It builds `CaffeResturant-Setup.exe` into `installer/output/` (not tracked in git), next to the user manual PDF.
 
 ## Default sign in
 

@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Built installer (large binary, not tracked)
+installer/output/*.exe
