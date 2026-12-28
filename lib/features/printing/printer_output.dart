@@ -1,6 +1,8 @@
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show Printing;
 
+const bool _demoMode = bool.fromEnvironment('DEMO_MODE');
+
 /// Sends a PDF to an OS printer. An empty [systemName] means "the Windows
 /// default printer". Throws when the printer is missing or rejects the job,
 /// so the print queue can record the failure instead of printing elsewhere.
@@ -9,6 +11,7 @@ Future<void> printPdfToPrinter(
   required String systemName,
   required String jobName,
 }) async {
+  if (_demoMode) return;
   final printers = await Printing.listPrinters();
   final printer = systemName.isEmpty
       ? printers.where((p) => p.isDefault).firstOrNull
